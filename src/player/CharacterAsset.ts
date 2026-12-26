@@ -423,7 +423,8 @@ class Asset {
         const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
         let timer = 0;
         const gltf = await Promise.race([
-          loader.loadAsync(url),
+          // the one-file game carries the model as a data URL: read it directly (some viewers block fetching it)
+          url.startsWith('data:') ? loader.parseAsync(dataUrlBytes(url), '') : loader.loadAsync(url),
           new Promise<never>((_, reject) => { timer = window.setTimeout(() => reject(new Error(`took longer than ${timeoutMs / 1000} s`)), timeoutMs); }),
         ]).finally(() => clearTimeout(timer));
         this.prepare(gltf.scene);
@@ -686,4 +687,15 @@ export const CharacterAsset = new Asset();
 /** Skin tone: the texture's plain skin times this colour gives the chosen tone. */
 export function skinColour(hex: string, out = new THREE.Color()) {
   return out.set(hex).multiplyScalar(1 / SKIN_TEX);
+}
+
+/** The bytes of a base64 data URL, without fetching it. */
+function dataUrlBytes(url: string): ArrayBuffer {
+  const b64 = url.slice(url.indexOf(',') + 1);
+  const from = (Uint8Array as unknown as { fromBase64?: (s: string) => Uint8Array }).fromBase64;
+  if (from) return from(b64).buffer as ArrayBuffer;
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out.buffer;
 }

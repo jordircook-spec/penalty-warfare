@@ -1,0 +1,9 @@
+# Netlify (free plan) settings for the web version of the game.
+# With the site linked to this GitHub repository, Netlify builds and publishes it on every push.
+# A site made by uploading a zip to Netlify Drop does not use this file.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"

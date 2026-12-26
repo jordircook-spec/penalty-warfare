@@ -25,6 +25,8 @@ The game detects touch screens and switches to on-screen controls. It plays in *
 
 - **Same Wi-Fi as your computer:** run `npm run dev`. It already listens on your network, so open `http://<your-computer's-IP>:5173` on the phone.
 - **Anywhere:** run `npm run build` and upload the `dist/` folder to any static host (Netlify Drop, GitHub Pages, Vercel, Cloudflare Pages). Open the link, then use *Add to Home Screen* to get an app icon that launches fullscreen.
+- **Netlify (free plan):** either upload a zip of `dist/` (with `index.html` at the top level) to Netlify Drop, or link the site to this GitHub repository: `netlify.toml` tells Netlify to run `npm run build` and publish `dist/` on every push. The free plan has 300 credits a month (each production deploy uses 15, each GB downloaded 20) and pauses the site, with no charge, if they run out.
+- **The one-file game (`penalty-warfare.html`):** open it from the Claude app or a browser. The iPhone Files app's preview doesn't run scripts, so the game can't start there; the file then says so.
 
 Touch controls: **drag** on the pitch to aim, **hold SHOOT** to charge and release in the green zone, tap a shot-type button, use ◀ ▶ for curve, and tap **STRIKE** as the boot meets the ball for a timed finish. In goal, **drag** to move along your line, **flick** to dive (the angle of the flick sets the height; straight up jumps, straight down gets down low), or **tap** to stand tall and react. Tap to skip, and use the ⏸ button to pause. Phones default to the Low quality preset.
 
@@ -176,6 +178,15 @@ Progress is saved in `localStorage`.
   - white canopy roofs with steel ribs and a catwalk under the floodlight ring;
   - orange seats at the Grand Arena.
 - **Smaller touches.** Teammates never wear your shirt number, the chosen Locker Room tab scrolls into view, the keeper's file and tips no longer assume anyone's gender, and the practice modes tell touch players to tap pause to finish (they used to say Esc on every device).
+
+### Start-up safety net (1.4)
+
+- A start-up screen (logo, spinner, progress bar and the current step) is part of the page itself, so something shows before any script runs. The spinner keeps turning while the phone builds the 3D.
+- If a start never reaches the menu (on phones, usually because the page ran out of memory and was closed), the next start notices and uses lighter settings, one step per failed start: **Quality: Low** first, then **Player models: Classic** as well. A message says what changed and that **Settings → Graphics** changes it back.
+- After 25 seconds the screen names the step it is on and offers **Start with lighter graphics**, which restarts the game with those settings.
+- Start-up errors are shown with their message (for example when a viewer has no WebGL 2), with **Try again**.
+- With scripts switched off (the iPhone Files preview), or if the game's code never starts (a file cut short), the screen explains what to do instead of spinning.
+- The one-file game reads its built-in player model directly instead of fetching it, which some in-app viewers block.
 
 ## Browser tests
 

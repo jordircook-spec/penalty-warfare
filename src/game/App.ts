@@ -205,13 +205,16 @@ export class App {
   /** Your team first, then every nation (yours is not listed twice). */
   get allTeams(): TeamDef[] { const n = Store.profile.nation; return [this.userTeam, ...BASE_TEAMS.filter((t) => t.id !== n)]; }
 
-  async boot() {
+  /** Build the stadium and the menu scene. `progress` reports each step (the start-up screen shows it). */
+  async boot(progress: (text: string, p: number) => void = (t, p) => this.loading(`${t}…`, p)) {
     this.ui.append(this.hud.el);
     this.hud.el.style.display = 'none';
-    await document.fonts?.ready;
+    // never wait long for the fonts: some in-app viewers are slow to report them ready
+    await Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, 3000))]);
     this.engine.start();
-    this.loading('Building stadium…', 0.2);
+    progress('Building the stadium', 0.6);
     await this.world.load('grand', this.userTeam, BASE_TEAMS[1]);
+    progress('Preparing the menu', 0.92);
     this.loading(null);
     this.enterMenuScene();
   }

@@ -4,6 +4,7 @@ dist/
 dist-single/
 penalty-warfare.html
 penalty-warfare-web.zip
+penalty-warfare-netlify.zip
 
 # Screenshot bundles: the PNG files beside them are kept
 store/screenshots/*.zip

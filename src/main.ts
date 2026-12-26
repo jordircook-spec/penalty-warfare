@@ -37,8 +37,10 @@ import { Store } from './core/Store';
 import { profileScreen } from './ui/profile';
 import { Monetization } from './monetization/Monetization';
 import { CharacterAsset } from './player/CharacterAsset';
+import { Boot } from './core/boot';
 import footballerUrl from './assets/footballer.glb?url';
 
+Boot.begin();
 if (Monetization.available) document.documentElement.classList.add('native-app');
 if (isTouchDevice()) document.documentElement.classList.add('touch');
 window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') document.documentElement.classList.add('touch'); }, { capture: true });
@@ -46,21 +48,22 @@ void applyOrientation(Store.settings.orientation);
 // no pinch-zoom / double-tap zoom on iOS (which ignores user-scalable=no)
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 
+// let the start-up screen paint before the heavy work, so its spinner is already turning
+await new Promise<void>((r) => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 120); });
 // iPhone app: restore the save from the app's own storage if iOS cleared the web storage
 const restored = await syncNativeSave();
+// the last start never reached the menu (on phones: out of memory): start lighter this time
+Boot.lightenIfLastFailed();
 // the detailed player model (rigged glTF): every player is made from it, so it loads before the game starts.
 // If it cannot load, the game keeps its classic players.
 CharacterAsset.enabled = Store.settings.players !== 'classic';
 if (CharacterAsset.enabled) {
-  const ui = document.getElementById('ui')!;
-  const note = document.createElement('div');
-  note.className = 'loading';
-  note.innerHTML = '<div class="tip">Loading players…</div>';
-  const show = setTimeout(() => ui.append(note), 300);
+  Boot.step('Loading players', 0.12);
   await CharacterAsset.load(footballerUrl);
-  clearTimeout(show); note.remove();
 }
-const app = new App();
+Boot.step('Setting up graphics', 0.45);
+let app: App;
+try { app = new App(); } catch (e) { Boot.fail(e); throw e; }
 nav.menu = () => mainMenu(app);
 nav.quick = () => quickPlay(app);
 nav.tournament = () => tournamentSetup(app);
@@ -89,14 +92,16 @@ Season.onNotice((n) => {
 });
 Monetization.onChange(() => Season.sync());
 
-app.boot().then(() => {
+app.boot((text, p) => Boot.step(text, p)).then(() => {
   nav.menu();
+  Boot.done();
   void Monetization.init();
   if (Store.recovered || restored) app.toast('Your save was recovered');
+  if (Boot.notice) app.toast(Boot.notice, 10000);
   setTimeout(maybeShowWhatsNew, 600);
 }).catch((e) => {
   console.error(e);
-  document.getElementById('ui')!.innerHTML = `<div class="loading"><div class="display" style="font-size:28px">Something went wrong starting the game</div><div class="tip">${String(e?.message ?? e)}</div></div>`;
+  Boot.fail(e);
 });
 (window as any).__app = app;
 (window as any).__chars = CharacterAsset;
