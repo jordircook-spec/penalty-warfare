@@ -1,0 +1,43 @@
+import * as THREE from 'three';
+
+export const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+export const invLerp = (a: number, b: number, v: number) => clamp((v - a) / (b - a), 0, 1);
+export const smoothstep = (a: number, b: number, v: number) => {
+  const t = invLerp(a, b, v);
+  return t * t * (3 - 2 * t);
+};
+export const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+export const easeOut = (t: number) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+export const easeIn = (t: number) => Math.pow(clamp(t, 0, 1), 3);
+/** Frame-rate independent exponential damping. */
+export const damp = (a: number, b: number, lambda: number, dt: number) => lerp(a, b, 1 - Math.exp(-lambda * dt));
+export const dampV3 = (a: THREE.Vector3, b: THREE.Vector3, lambda: number, dt: number) => a.lerp(b, 1 - Math.exp(-lambda * dt));
+export const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
+export const randInt = (a: number, b: number) => Math.floor(rand(a, b + 1));
+export const pick = <T>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)];
+export const gauss = () => {
+  let u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+};
+export const shuffle = <T>(arr: T[]): T[] => {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+};
+/** Deterministic PRNG (mulberry32). */
+export function seeded(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+export const DEG = Math.PI / 180;
+export const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);

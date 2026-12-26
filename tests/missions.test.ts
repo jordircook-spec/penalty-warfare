@@ -1,0 +1,17 @@
+import { MISSIONS, Missions } from '../src/modes/Missions';
+import { Store } from '../src/core/Store';
+const shot = (o: any) => ({ type: 'shot' as const, role: 'shooter' as const, res: { outcome: 'goal', style: 'normal', power: 0.6, speedKmh: 90, placement: { x: 3, y: 2, distanceTo: () => 0 }, intended: null, error: 0, timing: 'Perfect', shotSide: 1, keeperSide: 0, quality: 1, caught: false, ...o } as any });
+let done: string[] = [];
+Missions.onComplete((m) => done.push(m.id));
+Missions.record(shot({}));
+Missions.record(shot({ freeKick: true, distance: 26 }));
+for (let i = 0; i < 4; i++) Missions.record(shot({}));
+Missions.record(shot({ outcome: 'saved' }));
+console.log('completed:', done.join(','));
+console.log('streak after miss:', Store.missions.progress.streak_5, 'goals_25:', Store.missions.progress.goals_25);
+const m = MISSIONS.find((x) => x.id === 'first_goal')!;
+const coins = Store.career.coins;
+const r = Missions.claim(m);
+console.log('claimed:', !!r, 'coins +', Store.career.coins - coins, 'second claim:', Missions.claim(m));
+Missions.record({ type: 'shootout', won: true, difficulty: 'legendary' });
+console.log('after legendary win:', done.slice(-2).join(','), 'unclaimed:', Missions.unclaimed);

@@ -1,0 +1,25 @@
+# Packages and build output: `npm ci` and `npm run build` (or Codemagic) make these again
+node_modules/
+dist/
+dist-single/
+penalty-warfare.html
+penalty-warfare-web.zip
+
+# Screenshot bundles: the PNG files beside them are kept
+store/screenshots/*.zip
+store/screenshots/previous-v1.2/*.zip
+
+# Local clutter
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+.vite/
+
+# Never commit signing keys or certificates (they belong in Codemagic and RevenueCat only)
+*.p8
+*.p12
+*.mobileprovision
+*.cer
+.env
+.env.*

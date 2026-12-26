@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Privacy manifest for Penalty Warfare's OWN code (the game and the Capacitor shell).
+  The game keeps its progress on the phone and sends nothing to any server of its own.
+  Google Mobile Ads and RevenueCat ship their own privacy manifests inside their SDKs; Xcode merges them
+  into the app's privacy report. The App Store Connect privacy label must still list what those SDKs
+  collect (see APP_STORE_GUIDE.md, "Privacy").
+-->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<!-- settings and progress saved on the device (Capacitor Preferences uses UserDefaults) -->
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

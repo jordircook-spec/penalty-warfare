@@ -1,0 +1,52 @@
+{
+  "identifier" : "6E1A42C7",
+  "nonRenewingSubscriptions" : [
+    {
+      "displayPrice" : "2.99",
+      "familyShareable" : false,
+      "internalID" : "6E1A42C9",
+      "localizations" : [
+        {
+          "description" : "Premium rewards for the current season. Does not renew.",
+          "displayName" : "Premium Pass (this season)",
+          "locale" : "en_GB"
+        }
+      ],
+      "productID" : "pw_premium_pass",
+      "referenceName" : "Premium Pass",
+      "type" : "NonRenewingSubscription"
+    }
+  ],
+  "products" : [
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : false,
+      "internalID" : "6E1A42C8",
+      "localizations" : [
+        {
+          "description" : "Removes adverts between matches for good. Optional reward videos stay available.",
+          "displayName" : "Remove Ads",
+          "locale" : "en_GB"
+        }
+      ],
+      "productID" : "pw_remove_ads",
+      "referenceName" : "Remove Ads",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_GB",
+    "_storefront" : "GBR",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

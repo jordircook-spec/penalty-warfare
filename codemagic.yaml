@@ -1,0 +1,52 @@
+# Codemagic (cloud Mac) build for the iPhone app: builds the game, signs it and uploads it to App Store Connect,
+# where it appears in TestFlight. Set up from an iPhone with the guide "Get Penalty Warfare on the App Store from
+# your iPhone", Step 8. Based on Codemagic's Ionic Capacitor guide (docs.codemagic.io/yaml-quick-start/building-an-ionic-app).
+# Not yet run: the first build on Codemagic is its first test.
+workflows:
+  ios-testflight:
+    name: iPhone app to TestFlight
+    max_build_duration: 60 # minutes; a stuck build stops here instead of using up the free minutes
+    instance_type: mac_mini_m2 # the machine the free minutes cover
+    integrations:
+      app_store_connect: Penalty Warfare # the name given to the App Store Connect API key in Codemagic
+    environment:
+      ios_signing: # the certificate and App Store profile added under Code signing identities
+        distribution_type: app_store
+        bundle_identifier: com.penaltykings.game
+      vars:
+        APP_STORE_APPLE_ID: "0" # the app's Apple ID: App Store Connect > the app > App Information > Apple ID
+        XCODE_PROJECT: "ios/App/App.xcodeproj" # Swift Package Manager project (no CocoaPods)
+        XCODE_SCHEME: "App"
+      node: 24 # Capacitor 9 needs Node.js 24 or newer
+      xcode: latest # Capacitor 9 needs Xcode 27 or newer
+    scripts:
+      - name: Install dependencies
+        script: npm ci
+      - name: Build the game
+        script: npm run build
+      - name: Copy the game into the iOS project
+        script: npx cap sync ios
+      - name: Use the signing files
+        script: xcode-project use-profiles --project "$XCODE_PROJECT"
+      - name: Build the app, numbered one above the latest TestFlight build
+        script: |
+          if [ "$APP_STORE_APPLE_ID" = "0" ]; then
+            echo "Put the app's Apple ID in APP_STORE_APPLE_ID in codemagic.yaml first."
+            exit 1
+          fi
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || true)
+          case "$LATEST" in ''|*[!0-9]*) LATEST=0 ;; esac # no builds yet
+          NEXT=$((LATEST + 1))
+          echo "Build number $NEXT"
+          xcode-project build-ipa \
+            --project "$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME" \
+            --archive-xcargs "CURRENT_PROJECT_VERSION=$NEXT"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false # internal testers (you) get each build without Beta App Review
+        submit_to_app_store: false # you submit for review yourself in App Store Connect

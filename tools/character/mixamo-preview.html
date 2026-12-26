@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mixamo animations on the footballer</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1c2026; color: #e8ebf0; font: 14px/1.4 system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; }
+  #bar { position: fixed; left: 12px; top: 12px; right: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: rgba(20, 24, 30, .85); padding: 10px 12px; border-radius: 10px; }
+  #bar label, #bar select, #bar button { font: inherit; }
+  #note { opacity: .8; }
+  #drop { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; font-size: 22px; background: rgba(0, 0, 0, .55); }
+</style>
+</head>
+<body>
+<div id="bar">
+  <strong>Mixamo preview</strong>
+  <label>Animation file (.fbx or .glb) <input id="file" type="file" accept=".fbx,.glb,.gltf"></label>
+  <select id="clip" disabled></select>
+  <button id="play" disabled>Pause</button>
+  <button id="save" disabled title="The retargeted clip as three.js JSON (THREE.AnimationClip.parse reads it)">Save clip</button>
+  <span id="note">Left: the file's own character. Right: the footballer playing the same clip, retargeted.</span>
+</div>
+<div id="drop">Drop a Mixamo .fbx or .glb</div>
+<script type="module">
+// Run with the game's dev server (npm run dev) and open /tools/character/mixamo-preview.html.
+// Download any animation from mixamo.com (FBX, "With Skin" or "Without Skin"), then choose it here.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { retargetClip, normalise } from '/src/player/retarget.ts';
+import modelUrl from '/src/assets/footballer.glb?url';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#2a3038');
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.6;
+const sun = new THREE.DirectionalLight('#fff4e8', 2); sun.position.set(2, 4, 3); scene.add(sun);
+scene.add(new THREE.HemisphereLight('#dfe8ff', '#4a4a40', 0.6));
+const floor = new THREE.Mesh(new THREE.CircleGeometry(4, 48), new THREE.MeshStandardMaterial({ color: '#3a4a3a', roughness: 0.95 }));
+floor.rotation.x = -Math.PI / 2; scene.add(floor);
+const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 100);
+cam.position.set(0, 1.25, 6);
+const controls = new OrbitControls(cam, renderer.domElement);
+controls.target.set(0, 0.95, 0); controls.update();
+const resize = () => { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); };
+addEventListener('resize', resize); resize();
+
+const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+// the footballer in the reference outfit (no far versions or squad variants)
+const player = (await gltf.loadAsync(modelUrl)).scene;
+const hide = new Set(['Gloves', 'SocksHigh', 'TopShort', 'HairShort']);
+player.traverse((o) => {
+  if (o.isMesh) o.frustumCulled = false;
+  if (o.isMesh && o.material.name === 'SkinLegs') o.visible = false;
+});
+for (const c of [...(player.getObjectByName('Footballer')?.children ?? [])]) if (hide.has(c.name) || c.name.endsWith('_LOD1')) c.visible = false;
+player.position.x = 0.8;
+scene.add(player);
+
+let source = null, clips = [], mixers = [], current = null, playing = true;
+const sel = document.getElementById('clip'), playBtn = document.getElementById('play'), saveBtn = document.getElementById('save');
+
+/** Load a Mixamo file (or any glTF/FBX whose skeleton uses Mixamo bone names). */
+async function loadSource(url, name) {
+  const fbx = /\.fbx$/i.test(name);
+  const obj = fbx ? await new FBXLoader().loadAsync(url) : await gltf.loadAsync(url);
+  const root = fbx ? obj : obj.scene, anims = fbx ? obj.animations : obj.animations;
+  if (!anims.length) throw new Error('this file has no animations');
+  let hasBones = false;
+  root.traverse((o) => { if (o.isBone) hasBones = true; if (o.isMesh) o.frustumCulled = false; });
+  if (!hasBones) throw new Error('this file has no skeleton');
+  if (source) scene.remove(source);
+  // Mixamo FBX files are in centimetres: bring the source to the footballer's size
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root);
+  let h = box.max.y - box.min.y;
+  if (!(h > 0)) { const hips = []; root.traverse((o) => { if (o.isBone && normalise(o.name) === 'Hips') hips.push(o); }); h = hips.length ? hips[0].getWorldPosition(new THREE.Vector3()).y * 1.9 : 1.8; }
+  root.scale.multiplyScalar(1.8 / h);
+  root.position.set(-0.8, 0, 0);
+  scene.add(root);
+  root.updateMatrixWorld(true);
+  source = root;
+  clips = anims;
+  sel.innerHTML = '';
+  for (const c of clips) sel.append(new Option(`${c.name || 'clip'} (${c.duration.toFixed(1)} s)`, c.name));
+  sel.disabled = playBtn.disabled = saveBtn.disabled = false;
+  return showClip(clips[0].name, 0);
+}
+
+/** Play one clip on both; with t, stop at that time. Returns how closely the footballer follows (degrees). */
+function showClip(name, t) {
+  for (const m of mixers) m.stopAllAction();
+  const clip = clips.find((c) => c.name === name) ?? clips[0];
+  player.position.x = 0; source.position.x = 0; player.updateMatrixWorld(true); source.updateMatrixWorld(true);
+  const t0 = performance.now();
+  const out = retargetClip(clip, source, player);
+  const ms = Math.round(performance.now() - t0);
+  player.position.x = 0.8; source.position.x = -0.8;
+  current = { src: clip, out };
+  mixers = [new THREE.AnimationMixer(source), new THREE.AnimationMixer(player)];
+  mixers[0].clipAction(clip).play(); mixers[1].clipAction(out).play();
+  if (t !== undefined) { playing = false; playBtn.textContent = 'Play'; mixers.forEach((m) => m.setTime(t)); }
+  return { clip: clip.name, duration: +clip.duration.toFixed(2), tracks: out.tracks.length, ms, ...compare() };
+}
+
+/** For every bone both have: the angle between where it points on the source and on the footballer. */
+function compare() {
+  source.updateMatrixWorld(true); player.updateMatrixWorld(true);
+  const s = new Map(), p = new Map();
+  source.traverse((o) => { if (o.isBone) s.set(normalise(o.name), o); });
+  player.traverse((o) => { if (o.isBone) p.set(normalise(o.name), o); });
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3();
+  const angles = [];
+  for (const [n, pb] of p) {
+    const sb = s.get(n);
+    const kid = pb.children.find((k) => k.isBone && s.has(normalise(k.name)));
+    if (!sb || !kid || /Hand.+\d|Toe/.test(n)) continue;
+    const sk = s.get(normalise(kid.name));
+    sk.getWorldPosition(a).sub(sb.getWorldPosition(b)).normalize();
+    kid.getWorldPosition(c).sub(pb.getWorldPosition(d)).normalize();
+    angles.push([n, THREE.MathUtils.radToDeg(a.angleTo(c))]);
+  }
+  const worst = angles.reduce((m, x) => (x[1] > m[1] ? x : m), ['', 0]);
+  return { bones: angles.length, meanDeg: +(angles.reduce((s, x) => s + x[1], 0) / Math.max(1, angles.length)).toFixed(1), worst: [worst[0], +worst[1].toFixed(1)] };
+}
+
+sel.onchange = () => showClip(sel.value);
+playBtn.onclick = () => { playing = !playing; playBtn.textContent = playing ? 'Pause' : 'Play'; };
+saveBtn.onclick = () => {
+  const blob = new Blob([JSON.stringify(THREE.AnimationClip.toJSON(current.out))], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${current.out.name || 'clip'}.footballer.json`; a.click();
+};
+const open = async (file) => { const url = URL.createObjectURL(file); try { await loadSource(url, file.name); } catch (e) { alert(`Could not use ${file.name}: ${e.message}`); } };
+document.getElementById('file').onchange = (e) => e.target.files[0] && open(e.target.files[0]);
+const drop = document.getElementById('drop');
+addEventListener('dragover', (e) => { e.preventDefault(); drop.style.display = 'flex'; });
+addEventListener('dragleave', () => { drop.style.display = 'none'; });
+addEventListener('drop', (e) => { e.preventDefault(); drop.style.display = 'none'; if (e.dataTransfer.files[0]) open(e.dataTransfer.files[0]); });
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = clock.getDelta();
+  if (playing) mixers.forEach((m) => m.update(dt));
+  controls.update();
+  renderer.render(scene, cam);
+});
+// for tests: load by URL, freeze a clip at a time and compare
+Object.assign(window, { loadSource, showClip, ready: true });
+</script>
+</body>
+</html>
