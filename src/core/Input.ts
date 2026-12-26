@@ -2,11 +2,11 @@
  * Unified input layer. Gameplay code reads abstract actions (aim vector, charge, confirm, curve...)
  * so mouse/keyboard and gamepad map onto the same API.
  */
-export type Action = 'shoot' | 'confirm' | 'back' | 'curveL' | 'curveR' | 'skip' | 'style1' | 'style2' | 'style3' | 'style4' | 'style5' | 'pause' | 'up' | 'down' | 'left' | 'right' | 'lookL' | 'lookR';
+export type Action = 'shoot' | 'confirm' | 'back' | 'curveL' | 'curveR' | 'skip' | 'style1' | 'style2' | 'style3' | 'style4' | 'style5' | 'pause' | 'up' | 'down' | 'left' | 'right' | 'lookL' | 'lookR' | 'camera';
 
 const KEYMAP: Record<string, Action> = {
   Space: 'shoot', Enter: 'confirm', Escape: 'pause', Backspace: 'back',
-  KeyQ: 'curveL', KeyE: 'curveR', KeyR: 'skip', KeyZ: 'lookL', KeyC: 'lookR',
+  KeyQ: 'curveL', KeyE: 'curveR', KeyR: 'skip', KeyZ: 'lookL', KeyC: 'lookR', KeyV: 'camera',
   Digit1: 'style1', Digit2: 'style2', Digit3: 'style3', Digit4: 'style4', Digit5: 'style5',
   KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right',
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
@@ -161,7 +161,7 @@ export class Input {
       this.mouse.y = Math.max(-1, Math.min(1, this.mouse.y - ay * dt * 1.6));
       this.lastDevice = 'pad';
     }
-    const map: [number, Action][] = [[0, 'shoot'], [1, 'back'], [2, 'style3'], [3, 'style4'], [4, 'curveL'], [5, 'curveR'], [6, 'lookL'], [7, 'lookR'], [9, 'pause'], [8, 'skip']];
+    const map: [number, Action][] = [[0, 'shoot'], [1, 'back'], [2, 'style3'], [3, 'style4'], [4, 'curveL'], [5, 'curveR'], [6, 'lookL'], [7, 'lookR'], [9, 'pause'], [8, 'skip'], [10, 'camera']];
     for (const [i, a] of map) {
       const b = !!p.buttons[i]?.pressed;
       if (b && !this.padPrev[i]) { this.pressed.add(a); this.held.add(a); this.lastDevice = 'pad'; }

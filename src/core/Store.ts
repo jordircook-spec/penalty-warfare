@@ -31,6 +31,9 @@ export interface Settings {
   showFps: boolean;
   /** detailed rigged player models, or the classic lightweight players (applies after a restart) */
   players: 'detailed' | 'classic';
+  /** penalty cameras: your view while you take the kick, and while you are in goal (also switched mid-match) */
+  camShoot: 'broadcast' | 'player' | 'low' | 'high';
+  camKeep: 'behind' | 'eye' | 'net';
 }
 export interface CareerStats {
   taken: number; scored: number; missed: number; savedAgainst: number;
@@ -38,6 +41,10 @@ export interface CareerStats {
   shootoutsWon: number; shootoutsPlayed: number; tournamentWins: number;
   streak: number; bestStreak: number; woodwork: number; panenkas: number;
 }
+/** one of your teammates (or your goalkeeper) in your own club */
+export interface SquadMate { name: string; number: number; look: Appearance }
+/** your club's squad: four teammates, a goalkeeper, and the order the five of you take penalties in (0 = you) */
+export interface Squad { mates: SquadMate[]; keeper: SquadMate; order: number[] }
 export interface Profile {
   name: string; look: Appearance; number: number;
   team: { name: string; short: string; kit: Kit; gkKit: Kit; badge: Badge };
@@ -48,6 +55,8 @@ export interface Profile {
   nationAsked: boolean;
   /** the custom club, kept while playing for a nation */
   club?: { name: string; short: string; kit: Kit; gkKit: Kit; badge: Badge };
+  /** your club's teammates, keeper and penalty order (made from the defaults the first time: src/modes/squad.ts) */
+  squad?: Squad;
   /** equipped season cosmetics ('' = default) */
   ball: string; title: string; frame: string;
 }
@@ -110,6 +119,8 @@ export interface SaveData {
   tourneys: { cup: SavedTourney | null; career: SavedTourney | null };
   /** penalties faced in goal since the version 1.2 keeper controls (tips show for the first few) */
   keeperKicks: number;
+  /** the free daily supply crate: the day it was last opened, its streak day (1–7) and crates opened in all */
+  crate: { day: string; streak: number; total: number };
 }
 
 const KEY = 'penalty-kings-save';
@@ -123,6 +134,7 @@ export const defaultSettings = (): Settings => ({
   pace: 'standard', hand: 'right', buttonSize: 'medium', powerMode: 'hold', haptics: true, colorblind: false,
   reduceMotion: typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
   uiScale: 1, hints: 'auto', fpsCap: 60, showFps: false, players: 'detailed',
+  camShoot: 'broadcast', camKeep: 'behind',
 });
 
 const defaults = (): SaveData => ({
@@ -145,6 +157,7 @@ const defaults = (): SaveData => ({
   history: [], shotMap: [], records: { fastest: 0, biggestWin: 0, mostSaves: 0, longest: 0, perfectTimings: 0 },
   tourneys: { cup: null, career: null },
   keeperKicks: 0,
+  crate: { day: '', streak: 0, total: 0 },
   career: { started: false, level: 1, xp: 0, coins: 200, reputation: 0, owned: ['boots_black', 'gloves_white', 'run_standard', 'cel_fist'], completed: [], stats: emptyStats(), skills: emptySkills() },
 });
 

@@ -139,7 +139,8 @@ function outcomeScreen(app: App, e: CareerEvent, won: boolean, levelUp: number, 
   app.show(page('Career', e.name, body, h('div', { class: 'row', style: { width: '100%' } }, h('div', { class: 'spacer' }), h('button', { class: 'btn primary', onclick: () => careerHub(app) }, 'Career Hub ›'))));
 }
 
-function shopTab(app: App, rerender: () => void) {
+/** The coin shop (Career → Shop, and the Store tab): boots, gloves, stadiums, kits, run-ups and celebrations. */
+export function shopTab(app: App, rerender: () => void) {
   const c = Store.career;
   const wrap = h('div', { class: 'grid', style: { gridTemplateColumns: 'repeat(3, 1fr)' } });
   const kinds: [ShopItem['kind'], string][] = [['boots', 'Boots'], ['gloves', 'Gloves'], ['stadium', 'Stadiums'], ['kit', 'Kit designs'], ['runup', 'Penalty run-ups'], ['celebration', 'Celebrations']];

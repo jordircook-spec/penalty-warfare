@@ -109,10 +109,10 @@ export function keeperAbility(d: DifficultyDef, a: KeeperAttrs = NEUTRAL_ATTRS, 
 
 /** One line on how each personality plays, and how to beat it. Shown on keeper cards. */
 export const PERSONALITY_INFO: Record<KeeperPersonality, { label: string; plays: string; beat: string }> = {
-  aggressive: { label: 'Gambler', plays: 'Guesses early and dives big.', beat: 'Make him go first: a calm finish down the middle or a late switch.' },
-  technical: { label: 'Technician', plays: 'Stays set and reads your body and habits.', beat: 'Break your patterns; he remembers them.' },
-  reflex: { label: 'Shot-stopper', plays: 'Waits, then reacts at speed.', beat: 'Pace and the corners; chips and soft shots are what he wants.' },
-  unpredictable: { label: 'Wildcard', plays: 'Baits you with his position and mixes it up.', beat: 'The bigger side may be a trap. Trust your own read.' },
+  aggressive: { label: 'Gambler', plays: 'Guesses early and dives big.', beat: 'Make them go first: a calm finish down the middle or a late switch.' },
+  technical: { label: 'Technician', plays: 'Stays set and reads your body and habits.', beat: 'Break your patterns: this keeper remembers them.' },
+  reflex: { label: 'Shot-stopper', plays: 'Waits, then reacts at speed.', beat: 'Pace and the corners; chips and soft shots are what they want.' },
+  unpredictable: { label: 'Wildcard', plays: 'Baits you with their position and mixes it up.', beat: 'The bigger side may be a trap. Trust your own read.' },
 };
 
 /** The attribute a keeper is best at (for one-line summaries). */

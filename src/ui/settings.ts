@@ -10,6 +10,7 @@ import { haptic, hapticsSupported } from '../core/native';
 import { Engine } from '../core/Engine';
 import { VERSION, showWhatsNew } from './whatsNew';
 import { CharacterAsset } from '../player/CharacterAsset';
+import { KEEP_CAMS, SHOOT_CAMS } from '../camera/penaltyViews';
 
 type Tab = 'gameplay' | 'controls' | 'access' | 'graphics' | 'audio' | 'data';
 const TABS: [Tab, string][] = [['gameplay', 'Gameplay'], ['controls', 'Controls'], ['access', 'Accessibility'], ['graphics', 'Graphics'], ['audio', 'Audio'], ['data', 'Data & Help']];
@@ -45,6 +46,8 @@ function slider(app: App, key: KeysOf<number>, label: string, min: number, max: 
   return h('div', { class: 'set-row' }, h('div', { class: 'row set-sl' }, h('span', { class: 'label', style: { margin: 0 } }, label), h('div', { class: 'spacer' }), val), inp, opts.desc ? h('div', { class: 'set-desc' }, opts.desc) : null);
 }
 const pct = (v: number) => `${Math.round(v * 100)}%`;
+/** one line per camera: its name and what it shows */
+const camDesc = (list: [string, string, string][]) => h('div', {}, ...list.map(([, l, d]) => h('div', {}, h('b', {}, l), ` · ${d}`)));
 const card = (title: string, ...kids: (HTMLElement | null)[]) => h('div', { class: 'card' }, h('h3', {}, title), ...kids);
 
 // ─────────────────────────────── tabs ───────────────────────────────
@@ -55,6 +58,10 @@ function gameplayTab(app: App) {
         'Cinematic plays every walk-up and celebration in full. Standard keeps the big moments. Quick goes straight to the next kick.'),
       pick(app, 'replays', [['always', 'Every penalty'], ['goals', 'Goals & decisive'], ['off', 'Off']], 'Replays', 'Slow-motion replays after penalties. Always skippable.'),
       pick(app, 'hints', [['always', 'Always'], ['auto', 'Until learned'], ['off', 'Off']], 'Control hints', '“Until learned” hides the on-screen tips once you have taken 10 penalties, and the goalkeeping tips after 6 kicks in goal.')),
+    card('Cameras',
+      pick(app, 'camShoot', SHOOT_CAMS.map(([v, l]) => [v, l] as [Settings['camShoot'], string]), 'Taking a penalty', camDesc(SHOOT_CAMS)),
+      pick(app, 'camKeep', KEEP_CAMS.map(([v, l]) => [v, l] as [Settings['camKeep'], string]), 'In goal', camDesc(KEEP_CAMS)),
+      h('div', { class: 'set-desc' }, isTouchDevice() ? 'Switch mid-match with the camera button at the top right while you aim or wait in goal.' : 'Switch mid-match with V, the camera button at the top right, or the left stick press on a controller.')),
     card('Assists',
       toggle(app, 'aimAssist', 'Aim assist', 'Steadies the aim under pressure and keeps the target inside the goal frame.'),
       toggle(app, 'showTrajectory', 'Shot path preview', 'Draws the path the ball will take while you aim, including curve. Timing, pressure and the keeper still decide it.')),
@@ -74,7 +81,7 @@ function controlsTab(app: App) {
       pick(app, 'buttonSize', [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']], 'Button size')) : null,
     card(touch ? 'Touch controls' : 'Keyboard & mouse', touch
       ? ref([['Aim', 'Drag anywhere on the pitch'], ['Power', Store.settings.powerMode === 'tap' ? 'Tap SHOOT to start, tap again to lock' : 'Hold SHOOT, release to strike'], ['Timed finish', 'Tap SHOOT again as the boot meets the ball'], ['Shot type', 'Tap Driven · Power · Finesse · Chip · Panenka'], ['Curve', '◀ ▶ buttons'], ['Look / bluff', 'LOOK ◀ ▶ while lining up'], ['Move (in goal)', 'Drag left or right'], ['Dive (in goal)', 'Swipe: flat mid, up high, down low; straight up jumps'], ['Stand tall (in goal)', 'Tap: react to chips and soft shots'], ['Skip / Pause', 'Tap the screen / ❚❚ button']])
-      : ref([['Aim', 'Mouse / WASD / arrows'], ['Charge & shoot', Store.settings.powerMode === 'tap' ? 'Click or Space to start, again to lock' : 'Hold left click or Space'], ['Timed finish', 'Press again at contact'], ['Shot type', '1 – 5 (keys shown on the buttons)'], ['Curve', 'Q / E or mouse wheel'], ['Look / bluff', 'Z / C'], ['Move (in goal)', 'A / D'], ['Dive (in goal)', '← → (hold W high, S low), ↑ jump, numpad 1–9, or click a spot'], ['Stand tall (in goal)', 'Space or numpad 5'], ['Skip', 'R or click'], ['Pause', 'Esc'], ['Menus', 'Arrows, Enter, Esc to go back']])),
+      : ref([['Aim', 'Mouse / WASD / arrows'], ['Charge & shoot', Store.settings.powerMode === 'tap' ? 'Click or Space to start, again to lock' : 'Hold left click or Space'], ['Timed finish', 'Press again at contact'], ['Shot type', '1 – 5 (keys shown on the buttons)'], ['Curve', 'Q / E or mouse wheel'], ['Look / bluff', 'Z / C'], ['Move (in goal)', 'A / D'], ['Dive (in goal)', '← → (hold W high, S low), ↑ jump, numpad 1–9, or click a spot'], ['Stand tall (in goal)', 'Space or numpad 5'], ['Skip', 'R or click'], ['Camera', 'V'], ['Pause', 'Esc'], ['Menus', 'Arrows, Enter, Esc to go back']])),
     touch ? null : card('Controller', ref([['Aim', 'Left stick'], ['Charge & shoot', Store.settings.powerMode === 'tap' ? 'Tap A, tap again to lock' : 'Hold A, release'], ['Curve', 'LB / RB'], ['Shot type', 'X Finesse · Y Chip'], ['Look / bluff', 'LT / RT'], ['Move (in goal)', 'Left stick'], ['Dive (in goal)', 'Flick the right stick (up jumps)'], ['Stand tall (in goal)', 'A'], ['Skip', 'View / Back'], ['Pause', 'Menu / Start'], ['Menus', 'D-pad or stick, A select, B back']])),
   ];
 }

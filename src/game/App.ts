@@ -9,8 +9,10 @@ import { Audio } from '../audio/AudioEngine';
 import { h, clear } from '../ui/dom';
 import { logo } from '../ui/logo';
 import { BASE_TEAMS, nationById } from '../data/teams';
+import { squad } from '../modes/squad';
 import type { PlayerDef, StadiumId, TeamDef } from '../data/types';
 import * as C from '../animation/clips';
+import type { Clip } from '../animation/Animator';
 import { Shots } from '../camera/CameraDirector';
 import { PENALTY_SPOT, BALL } from '../physics/constants';
 import { damp } from '../utils/math';
@@ -31,7 +33,7 @@ const TIPS = [
   'As the keeper, diving too early lets clever takers send you the wrong way. Dive as the ball is struck.',
   'In goal, standing tall beats chips and soft shots: your reflexes do the rest.',
   'Stand off-centre in goal and takers are tempted by the bigger side. Bait them, then dive there.',
-  'Every keeper has seven attributes. Check his card before the shootout: young keepers react, veterans read you.',
+  'Every keeper has seven attributes. Check their card before the shootout: young keepers react, veterans read you.',
   'Finesse shots curl with Q/E. Bend the ball away from the keeper into the corner.',
   'Technical keepers read the ball flight. Pace and placement beat them.',
 ];
@@ -67,6 +69,21 @@ export class App {
   /** From the hub: mouse parallax (-1..1 across the window) and drag-to-turn (radians around your player). */
   menuLook = { x: 0, y: 0, spin: 0 };
   private menuCelebUntil = 0;
+  /** the menu player's idle pose and the way he faces: the hub's hero pose faces the camera, other pages keep the classic idle */
+  private menuIdle: Clip = C.handsOnHips;
+  private menuYaw = Math.PI * 0.85;
+  /** the hub's portrait lights: a soft key from the camera side and a warm rim behind him (menus only, so matches never pay for them) */
+  private heroKey: THREE.SpotLight | null = null;
+  private heroRim: THREE.SpotLight | null = null;
+  private heroLights(on: boolean) {
+    if (!on && !this.heroKey) return;
+    if (!this.heroKey) {
+      const mk = (c: string, angle: number) => { const l = new THREE.SpotLight(c, 0, 0, angle, 0.85, 2); l.castShadow = false; l.visible = false; this.engine.scene.add(l, l.target); return l; };
+      this.heroKey = mk('#fff1de', 0.5); this.heroRim = mk('#ffcf6e', 0.55);
+    }
+    // a change in the number of lights rebuilds shaders, so this flips only between menus and matches (behind a loading screen)
+    if (this.heroKey.visible !== on) { this.heroKey.visible = on; this.heroRim!.visible = on; }
+  }
   private safeProbe: HTMLElement | null = null;
   private aimCam = new THREE.PerspectiveCamera();
   private refit: () => void;
@@ -167,12 +184,21 @@ export class App {
     const base = nat ?? BASE_TEAMS[0];
     const user = userPlayer();
     const lvl = Math.min(15, Store.career.level);
+    // your own club fields the squad you named and styled (Locker Room → Squad); a nation fields its own players.
+    // Either way the five of you take penalties in the order you set.
+    const sq = squad();
+    const mates = nat ? base.takers.slice(1, 5).map((t) => ({ ...t }))
+      : sq.mates.map((m, i) => ({ ...base.takers[i + 1], name: m.name, number: m.number, look: { ...m.look }, skill: 72 + lvl }));
+    // a national teammate wearing your shirt number takes a free one
+    if (nat) for (const m of mates) if (m.number === p.number) m.number = [7, 9, 11, 8, 4, 6, 14, 17, 19, 20].find((n) => n !== p.number && !mates.some((o) => o.number === n)) ?? 99;
+    const five = [user, ...mates];
     return {
       id: 'user', name: p.team.name, short: p.team.short, city: nat ? nat.city : 'Home', rating: nat ? nat.rating : 78 + lvl,
       kit: { ...p.team.kit }, away: nat ? { ...nat.away } : { primary: p.team.kit.secondary, secondary: p.team.kit.primary, pattern: 'plain', shorts: p.team.kit.secondary, socks: p.team.kit.secondary },
       gkKit: { ...p.team.gkKit }, badge: { ...p.team.badge },
-      takers: [user, ...base.takers.slice(1).map((t, i) => (nat ? { ...t } : { ...t, name: ['J. Silva', 'K. Mensah', 'L. Varga', 'D. Okoro'][i], skill: 72 + lvl }))],
-      keeper: { ...base.keeper, name: nat ? base.keeper.name : 'M. Castell', look: { ...base.keeper.look, gloves: Store.profile.look.gloves } },
+      takers: sq.order.map((i) => five[i]),
+      keeper: nat ? { ...base.keeper, look: { ...base.keeper.look, gloves: Store.profile.look.gloves } }
+        : { ...base.keeper, name: sq.keeper.name, number: sq.keeper.number, look: { ...sq.keeper.look, gloves: Store.profile.look.gloves } },
       custom: !nat, nation: nat?.id,
     };
   }
@@ -190,8 +216,12 @@ export class App {
     this.enterMenuScene();
   }
 
-  /** Cinematic menu background: player idling by the ball, keeper on his line, slow orbit. */
-  enterMenuScene(cam: 'orbit' | 'custom' = 'orbit') {
+  /**
+   * Cinematic menu background: player idling by the ball, keeper on his line, slow orbit. `hub`: the main menu, where
+   * he turns to face the camera in his hero pose (fist to the chest) and the camera frames him inside the hub's stage.
+   */
+  enterMenuScene(cam: 'orbit' | 'custom' = 'orbit', hub = false) {
+    const wasMenu = this.menuMode && !this.matchActive && this.world.director.name === 'menu';
     this.menuMode = true;
     this.matchActive = false;
     this.hud.el.style.display = 'none';
@@ -200,9 +230,12 @@ export class App {
     w.taker.model.setLook(p.look);
     w.taker.model.setKit(Store.profile.team.kit, p.number, Store.profile.team.badge, p.name.split(' ').pop());
     w.taker.pos.set(0.8, 0, PENALTY_SPOT + 0.9);
-    w.taker.yaw = Math.PI * 0.85;
+    this.menuYaw = hub ? App.HUB_YAW : Math.PI * 0.85;
+    // between menu pages he turns round (the orbit camera eases his yaw); anywhere else he is placed facing the right way
+    if (!wasMenu || cam !== 'orbit') w.taker.yaw = this.menuYaw;
     w.taker.state = 'idle';
-    w.taker.anim.play(C.handsOnHips, { fade: 0.3 });
+    this.menuIdle = hub ? C.heroPose : C.handsOnHips;
+    w.taker.anim.play(this.menuIdle, { fade: 0.35 });
     w.taker.sync();
     this.menuLook.spin = 0; this.menuCelebUntil = 0;
     w.ball?.place(new THREE.Vector3(0, BALL.r, PENALTY_SPOT));
@@ -223,14 +256,20 @@ export class App {
    * stage box (any screen shape, portrait or landscape), follows the mouse a little and turns when the stage is
    * dragged; on other menu pages it keeps the classic framing. The two blend smoothly as screens change.
    */
+  /** the way the player faces on the hub: towards the camera, with the side stand behind him */
+  static readonly HUB_YAW = -Math.PI / 2;
   menuCamera() {
     const classic = new THREE.Vector3(0.6, 1.15, PENALTY_SPOT + 0.8);
     const tk = this.world.taker, cam = this.engine.camera, aim = this.aimCam;
     const T = new THREE.Vector3(), P = new THREE.Vector3(), L = new THREE.Vector3(), v = new THREE.Vector3(), rt = new THREE.Vector3(), up = new THREE.Vector3();
-    const s = { w: 0, cx: 0, cy: 0, R: 4.6, lx: 0, ly: 0, spin: 0 };
-    let box: { cx: number; cy: number; hf: number; wf: number } | null = null, probed = -1;
+    // top/bottom: the slice of his height to fit in the stage (fractions); front: 1 = camera in front of him, 0 = orbit
+    const s = { w: 0, cx: 0, cy: 0, R: 4.6, lx: 0, ly: 0, spin: 0, top: 1.06, bottom: -0.06, wide: 1.1, front: 0, lift: 0.12 };
+    let box: ReturnType<App['stageBox']> = null, probed = -1;
     this.world.director.go('menu', (t, dt) => {
       if (t - probed > 0.25 || t < probed) { probed = t; box = this.stageBox(); }
+      // turning round between pages (an angle eased the short way)
+      const dy = Math.atan2(Math.sin(this.menuYaw - tk.yaw), Math.cos(this.menuYaw - tk.yaw));
+      if (Math.abs(dy) > 1e-4 && tk.state === 'idle') { tk.yaw += dy * (1 - Math.exp(-6 * dt)); tk.sync(); }
       const a = 2.4 + Math.sin(t * 0.06) * 0.5;
       const pos = new THREE.Vector3(classic.x + Math.sin(a) * 4.2, 1.35 + Math.sin(t * 0.1) * 0.15, classic.z + Math.cos(a) * 4.2);
       const look = classic.clone().add(new THREE.Vector3(-0.9, -0.1, 0));
@@ -239,19 +278,24 @@ export class App {
       const ph = 1.86 * (Store.profile.look.height || 1);
       const ty = Math.tan(THREE.MathUtils.degToRad(17)), tx = ty * cam.aspect;
       if (box) {
-        // the player's whole height (plus a little room) fills the stage's height, unless the stage is narrow
-        const R = THREE.MathUtils.clamp(Math.max((ph * 1.12) / (2 * box.hf * ty), 1.1 / (2 * box.wf * tx)), 2.6, 16);
-        const snap = s.w < 0.05;
-        s.cx = snap ? box.cx : damp(s.cx, box.cx, 4, dt);
-        s.cy = snap ? box.cy : damp(s.cy, box.cy, 4, dt);
-        s.R = snap ? R : damp(s.R, R, 4, dt);
+        // the slice of the player the stage asks for (his whole height by default, plus a little room) fills the
+        // stage's height, unless the stage is narrow
+        const span = (box.top - box.bottom) * ph;
+        const R = THREE.MathUtils.clamp(Math.max(span / (2 * box.hf * ty), box.wide / (2 * box.wf * tx)), 1.4, 16);
+        const snap = s.w < 0.05, k = (a0: number, b0: number) => (snap ? b0 : damp(a0, b0, 4, dt));
+        s.cx = k(s.cx, box.cx); s.cy = k(s.cy, box.cy); s.R = k(s.R, R);
+        s.top = k(s.top, box.top); s.bottom = k(s.bottom, box.bottom); s.wide = k(s.wide, box.wide);
+        s.front = k(s.front, box.front ? 1 : 0); s.lift = k(s.lift, box.front ? -0.06 : 0.12);
       }
       s.lx = damp(s.lx, this.menuLook.x, 2.5, dt);
       s.ly = damp(s.ly, this.menuLook.y, 2.5, dt);
       s.spin = damp(s.spin, this.menuLook.spin, 7, dt);
-      const ang = a + s.spin - s.lx * 0.1, elev = 0.06 + s.ly * 0.035;
-      T.set(tk.pos.x, ph * 0.5, tk.pos.z);
-      P.set(T.x + Math.sin(ang) * s.R * Math.cos(elev), T.y + 0.12 + Math.sin(elev) * s.R, T.z + Math.cos(ang) * s.R * Math.cos(elev));
+      // in front of him (a three-quarter view that sways a little) on the hub, else the slow orbit
+      const fa = tk.yaw + 0.34 + Math.sin(t * 0.09) * 0.08;
+      const base = a + Math.atan2(Math.sin(fa - a), Math.cos(fa - a)) * s.front;
+      const ang = base + s.spin - s.lx * 0.1, elev = 0.06 * (1 - s.front) + s.ly * 0.035;
+      T.set(tk.pos.x, ph * (s.top + s.bottom) * 0.5, tk.pos.z);
+      P.set(T.x + Math.sin(ang) * s.R * Math.cos(elev), T.y + s.lift + Math.sin(elev) * s.R, T.z + Math.cos(ang) * s.R * Math.cos(elev));
       // aim so that his middle lands on the stage's centre (a few corrections converge exactly)
       aim.fov = 34; aim.aspect = cam.aspect; aim.near = cam.near; aim.far = cam.far; aim.updateProjectionMatrix();
       L.copy(T);
@@ -261,6 +305,18 @@ export class App {
         rt.setFromMatrixColumn(aim.matrixWorld, 0); up.setFromMatrixColumn(aim.matrixWorld, 1);
         const d = P.distanceTo(L);
         L.addScaledVector(rt, -(s.cx - v.x) * tx * d).addScaledVector(up, -(s.cy - v.y) * ty * d);
+      }
+      // light his face and pick him out of the crowd (fades with the hub framing)
+      const k = s.front * s.w;
+      this.heroLights(true);
+      const hk = this.heroKey!, rim = this.heroRim!;
+      hk.intensity = 38 * k; rim.intensity = 70 * k;
+      if (k > 0.001) {
+        const dx = P.x - T.x, dz = P.z - T.z, dl = Math.hypot(dx, dz) || 1, cx = dx / dl, cz = dz / dl;
+        const rot = (a: number, d: number, up: number, out: THREE.Vector3) => out.set(T.x + (cx * Math.cos(a) - cz * Math.sin(a)) * d, T.y + up, T.z + (cx * Math.sin(a) + cz * Math.cos(a)) * d);
+        rot(0.55, 3.2, 1.1, hk.position); hk.target.position.set(T.x, T.y + 0.15, T.z);
+        rot(Math.PI - 0.7, 3.0, 1.9, rim.position); rim.target.position.set(T.x, T.y + 0.2, T.z);
+        hk.target.updateMatrixWorld(); rim.target.updateMatrixWorld();
       }
       return { pos: pos.lerp(P, s.w), look: look.lerp(L, s.w), fov: 34 };
     }, 1.2);
@@ -286,7 +342,11 @@ export class App {
     if (c.width < 1 || c.height < 1) return null;
     const x = u.left + ((a.left - b.left) / b.width) * u.width, y = u.top + ((a.top - b.top) / b.height) * u.height;
     const w = (a.width / b.width) * u.width, hh = (a.height / b.height) * u.height;
-    return { cx: ((x + w / 2 - c.left) / c.width) * 2 - 1, cy: 1 - ((y + hh / 2 - c.top) / c.height) * 2, hf: hh / c.height, wf: w / c.width };
+    // what to frame, from the stage's data attributes: the slice of his height (top/bottom fractions), the width
+    // that must fit (m), and whether the camera stands in front of him
+    const d = el.dataset, num = (v: string | undefined, def: number) => (v != null && v !== '' && Number.isFinite(+v) ? +v : def);
+    return { cx: ((x + w / 2 - c.left) / c.width) * 2 - 1, cy: 1 - ((y + hh / 2 - c.top) / c.height) * 2, hf: hh / c.height, wf: w / c.width,
+      top: num(d.top, 1.06), bottom: num(d.bottom, -0.06), wide: num(d.wide, 1.1), front: d.front === '1' };
   }
   /** A tap on the hub's stage (client px): if it landed on your player he does your celebration. */
   menuPoke(x: number, y: number) {
@@ -317,7 +377,7 @@ export class App {
     const back = () => {
       if (!this.menuMode || this.matchActive || this.world.director.name !== 'menu' || tk.anim.currentName !== clip.name) return;
       if (tk.anim.time < dur - 0.05) { setTimeout(back, 200); return; }
-      tk.anim.play(C.handsOnHips, { fade: 0.5 });
+      tk.anim.play(this.menuIdle, { fade: 0.5 });
       this.menuCelebUntil = 0;
     };
     setTimeout(back, dur * 1000);
@@ -350,6 +410,7 @@ export class App {
 
   private update(dt: number, t: number) {
     const inp = this.input;
+    if (this.heroKey?.visible && (this.matchActive || this.world.director.name !== 'menu')) this.heroLights(false);
     inp.pollGamepad(dt);
     pollMenuGamepad(this, this.engine.realDt);
     this.syncWake();

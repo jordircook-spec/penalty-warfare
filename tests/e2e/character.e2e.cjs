@@ -16,7 +16,7 @@ const only = (process.env.E2E_ONLY || 'detailed,customise,training,classic,fallb
 const humans = `(() => { const w = window.__app.world; return [w.taker.model, w.keeper.model, ...w.extras.map((e) => e.model), ...(w.referee ? [w.referee.model] : [])]; })()`;
 
 async function settingsText(page) {
-  await page.locator('.menu-item:has-text("Settings")').click(); await sleep(700);
+  await page.locator('.hub-gear').click(); await sleep(700);
   await page.locator('.tab', { hasText: /^Graphics$/ }).click(); await sleep(500);
   return page.locator('.set-desc, .row, div').filter({ hasText: 'Now using' }).last().innerText();
 }

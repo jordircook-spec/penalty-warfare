@@ -21,16 +21,16 @@ export function mindPanel(f: ScoutFile, gestureSide: number, keeper: KeeperDef):
       bars.append(h('div', { class: `mf-bar ${v >= 0.5 ? 'hot' : ''}` }, h('i', { style: { height: `${Math.max(6, pct)}%` } }), h('span', {}, `${lab} ${pct}%`)));
     }
     el.append(bars);
-  } else el.append(h('div', { class: 'mf-line' }, "He hasn't seen you take one. He's guessing."));
+  } else el.append(h('div', { class: 'mf-line' }, `${keeperName.split(' ').slice(-1)[0]} hasn’t seen you take one yet: it’s a guess.`));
   if (gestureSide) {
     const pct = Math.round((gestureSide < 0 ? t.pl : t.pr) * 100);
     el.append(h('div', { class: 'mf-line warn' }, `${keeperName.split(' ').slice(-1)[0]} is pointing ${SIDE(gestureSide)}: ${pct}% of your recent pens went there.`));
   }
   const rep = glanceReputation(f);
-  const eyes = rep === 'unknown' ? 'He has no read on your eyes yet.'
-    : rep === 'honest' ? 'He trusts your eyes: you usually shoot where you look.'
-    : rep === 'bluffer' ? 'He thinks you bluff: he goes the other way to your look.'
-    : "He can't read your eyes: your looks are 50/50.";
+  const eyes = rep === 'unknown' ? 'No read on your eyes yet.'
+    : rep === 'honest' ? 'Trusts your eyes: you usually shoot where you look.'
+    : rep === 'bluffer' ? 'Thinks you bluff, so goes the other way to your look.'
+    : 'Can’t read your eyes: your looks are 50/50.';
   el.append(h('div', { class: 'mf-line' }, eyes));
   return el;
 }

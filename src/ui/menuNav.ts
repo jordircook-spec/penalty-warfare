@@ -86,7 +86,8 @@ function focusEl(el: HTMLElement) {
 export function goBack(): boolean {
   const layer = topLayer();
   const b = layer?.querySelector<HTMLElement>('[data-back]');
-  if (b && visible(b)) { b.click(); return true; }
+  // a tab page hides its Back button (Home is in the tab bar) but Escape / controller B still use it
+  if (b && (visible(b) || b.closest('.foot-hidden'))) { b.click(); return true; }
   return false;
 }
 

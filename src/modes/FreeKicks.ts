@@ -7,6 +7,7 @@ import type { Difficulty } from '../data/types';
 import { BASE_TEAMS } from '../data/teams';
 import { Audio } from '../audio/AudioEngine';
 import { Store } from '../core/Store';
+import { finishHint } from '../core/device';
 import { award } from './progression';
 
 export interface FKSpot { id: string; name: string; x: number; z: number; wall: number; }
@@ -45,7 +46,7 @@ function practice(): SeriesConfig {
   return {
     title: 'Free Kick Practice', stadium: 'grand', difficulty: d, role: 'shooter', kicks: Infinity, opponent: BASE_TEAMS[4], feedback: true, replays: true,
     freeKick: () => s,
-    scoreText: (r) => [`${goals(r)}/${r.length}`, `${s.name} · Esc to finish`],
+    scoreText: (r) => [`${goals(r)}/${r.length}`, `${s.name} · ${finishHint()}`],
   };
 }
 

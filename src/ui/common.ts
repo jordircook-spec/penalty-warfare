@@ -7,9 +7,9 @@ import { Store } from '../core/Store';
 import { Audio } from '../audio/AudioEngine';
 
 export const nav: {
-  menu: () => void; quick: () => void; tournament: () => void; career: () => void; training: () => void; customise: (back?: () => void) => void; settings: () => void;
+  menu: () => void; quick: () => void; tournament: () => void; career: () => void; training: () => void; customise: (back?: () => void, tab?: boolean, start?: 'player' | 'face' | 'kit' | 'badge' | 'squad' | 'style' | 'season') => void; settings: () => void;
   freeKicks: () => void; missions: () => void; tutorial: () => void; season: () => void; nation: (back?: () => void, first?: boolean) => void; local: () => void;
-  stats: (back?: () => void) => void; profile: () => void;
+  stats: (back?: () => void, tab?: boolean) => void; profile: () => void; store: (focus?: 'coins') => void; more: () => void;
 } = {} as any;
 
 /** `stage`: a page about your player; in portrait the top of the screen stays clear so the 3D player shows above it. */

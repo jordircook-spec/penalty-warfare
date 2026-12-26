@@ -14,7 +14,8 @@ const meta = (c) => {
 const frameAt = (m, t) => { const i = m.times.findIndex((x) => x >= t); return i < 0 ? m.times.length - 1 : i; };
 const ev = (m, ks, after = -Infinity) => m.audio.find((e) => ks.includes(e.k) && e.t >= after);
 
-const M = Object.fromEntries(['pen', 'pen_replay', 'save', 'save_replay', 'fk', 'creator', 'glow', 'nations', 'season', 'hub'].map((c) => [c, meta(c)]));
+const M = Object.fromEntries(['pen', 'pen_replay', 'save', 'save_replay', 'fk', 'creator', 'crate', 'cams', 'squad', 'season', 'hub'].map((c) => [c, meta(c)]));
+const mk = (c, name, d = 0) => (M[c].marks && M[c].marks[name] !== undefined ? M[c].marks[name] : 0) + d;
 // key moments in each clip (frame indices)
 const penKick = ev(M.pen, ['kick']), penNet = ev(M.pen, ['netHit', 'post'], penKick.t);
 const saveKick = ev(M.save, ['kick']), saveHit = ev(M.save, ['glove', 'thud'], saveKick.t);
@@ -32,8 +33,8 @@ const T = { goal: 120, save: 240, fk: 420, end: 720, total: 900 };
 const shot = (clip, from, to, srcIn, o = {}) => ({ clip, dir: M[clip].dir, n: M[clip].frames, from, to,
   // a menu clip starts early enough to fill its slot without holding its last frame
   srcIn: o.layout === 'framed' && !M[clip].stub ? Math.max(0, Math.min(srcIn, M[clip].frames - (to - from))) : srcIn, layout: 'full', ...o });
-// the "2 PLAYERS" tile on the main menu, as fractions of the recorded screen (measured on the captured frames)
-const TWO_P = PORT ? { x: 0.020, y: 0.749, w: 0.316, h: 0.124, r: 0.034 } : { x: 0.4424, y: 0.6107, w: 0.1765, h: 0.1778, r: 0.018 };
+// the "2 PLAYERS" tile on the main menu, as fractions of the recorded screen (the hub capture measures it)
+const TWO_P = M.hub.twoP || null;
 // The save: the live camera stands behind the keeper, so once he dives he leaves its view. The edit shows the run-up and the
 // strike live, cuts to the game's slow-motion replay for the dive (the glove touch lands on the music's hit), then cuts back
 // to the live view for SAVED!
@@ -45,19 +46,22 @@ const B = Math.min(T.save + 23, A + (M.save_replay.frames - rIn) - 1); // the re
 // SAVED! goes up with the crowd's roar (the first "ooh" comes earlier, off the post), so the live view resumes just before it
 const savedAt = frameAt(M.save, ev(M.save, ['roar', 'groan'], saveHit.t).t) - 2;
 const shots = [
-  shot('pen', 0, 144, K.pen - T.goal, { zoom: [1.0, 1.06], origin: PORT ? '30% 40%' : '25% 30%' }),
+  shot('pen', 0, 144, K.pen - T.goal, { zoom: [1.0, 1.06], origin: PORT ? '50% 38%' : '50% 34%' }), // the Player camera: the goal is centred
   shot('pen_replay', 144, 186, K.penReplay - 30, { zoom: [1.04, 1.0] }),
   shot('save', 186, A, saveStrike + 2 - liveLen, { zoom: [1.0, 1.04] }),
   shot('save_replay', A, B, rIn, { zoom: [1.0, 1.05] }),
   shot('save', B, 300, Math.min(savedAt, M.save.frames - (300 - B)), { zoom: [1.02, 1.0] }),
   shot('fk', 300, T.fk, K.fk - (T.fk - 300), { zoom: [1.0, 1.07], origin: PORT ? '68% 42%' : '72% 35%', audioTail: 14 }),
   // the montage starts on the free-kick goal; every cut is on a beat (15 frames)
-  shot('creator', T.fk, 495, 8, { layout: 'framed', enter: 'shrink' }),
-  shot('glow', 495, 570, 9, { layout: 'framed' }),
-  shot('nations', 570, 615, 0, { layout: 'framed' }),
-  shot('season', 615, 660, 2, { layout: 'framed' }),
-  shot('hub', 660, 720, 8, { layout: 'framed', hl: TWO_P && { ...TWO_P, from: 672, to: 724 } }),
-  shot('hub', 720, 726, 68, { layout: 'framed', hl: TWO_P && { ...TWO_P, from: 672, to: 724 } }), // under the end card's fade-in
+  shot('creator', T.fk, 465, 8, { layout: 'framed', enter: 'shrink' }),
+  shot('crate', 465, 525, mk('crate', 'crate_odds', 10), { layout: 'framed' }), // the press, the shake, the burst, the rewards
+  // the four shooting cameras, one beat each, cut where each has settled
+  // (only the first of these cuts gets the score's stab and crash; the next three ride the beat)
+  ...['broadcast', 'player', 'low', 'high'].map((v, i) => shot('cams', 525 + i * 15, 540 + i * 15, mk('cams', 'cam_' + v, -7), { layout: 'framed', soft: i > 0 })),
+  shot('squad', 585, 630, mk('squad', 'squad_edit', -6), { layout: 'framed' }),
+  shot('season', 630, 675, 2, { layout: 'framed' }),
+  shot('hub', 675, 720, 8, { layout: 'framed', hl: TWO_P && { ...TWO_P, from: 687, to: 724 } }),
+  shot('hub', 720, 726, 53, { layout: 'framed', hl: TWO_P && { ...TWO_P, from: 687, to: 724 } }), // under the end card's fade-in
 ];
 const side = (x) => (x ? 'bandR' : 'band');
 const menuPos = PORT ? 'top' : 'left';
@@ -67,11 +71,12 @@ const captions = [
   { from: 190, to: 238, kicker: 'GOALKEEPING', lines: ['THEN *SAVE* THEIRS.'], pos: PORT ? 'band' : side(orient === 'landscape' && process.env.SAVE_CAP_RIGHT === '1') },
   // (off before the strike, so the ball's flight over the wall is clear; in portrait it sits above the goal)
   { from: 304, to: Math.min(T.fk - 10, 300 + (frameAt(M.fk, fkKick.t) - (K.fk - (T.fk - 300)))), kicker: 'FREE KICKS', lines: ['CURL IT OVER *THE WALL.*'], pos: PORT ? 'band' : side(false), top: PORT ? 426 : 132, size: PORT ? 100 : 80 },
-  { from: T.fk + 3, to: 494, kicker: 'PLAYER CREATOR', lines: PORT ? ['BUILD', '*YOUR* PLAYER.'] : ['BUILD', '*YOUR*', 'PLAYER.'], pos: menuPos },
-  { from: 497, to: 569, kicker: 'SKILLS & CARDS', lines: PORT ? ['TRAIN. LEVEL UP.', '*GLOW UP.*'] : ['TRAIN.', 'LEVEL UP.', '*GLOW UP.*'], pos: menuPos },
-  { from: 572, to: 614, kicker: 'QUICK PLAY', lines: PORT ? ['*37* NATIONS.'] : ['*37*', 'NATIONS.'], pos: menuPos },
-  { from: 617, to: 659, kicker: 'SEASON PASS', lines: PORT ? ['A NEW SEASON', '*EVERY MONTH.*'] : ['A NEW', 'SEASON', '*EVERY MONTH.*'], pos: menuPos },
-  { from: 662, to: 721, kicker: 'PASS & PLAY', lines: ['2 PLAYERS.', '*ONE PHONE.*'], pos: menuPos },
+  { from: T.fk + 3, to: 464, kicker: 'PLAYER CREATOR', lines: PORT ? ['BUILD', '*YOUR* PLAYER.'] : ['BUILD', '*YOUR*', 'PLAYER.'], pos: menuPos },
+  { from: 467, to: 524, kicker: 'DAILY CRATE', lines: PORT ? ['FREE.', '*EVERY DAY.*'] : ['FREE.', '*EVERY*', '*DAY.*'], pos: menuPos },
+  { from: 527, to: 584, kicker: 'CAMERA ANGLES', lines: PORT ? ['PICK YOUR', '*ANGLE.*'] : ['PICK', 'YOUR', '*ANGLE.*'], pos: menuPos },
+  { from: 587, to: 629, kicker: 'YOUR CLUB', lines: PORT ? ['NAME', '*YOUR* SQUAD.'] : ['NAME', '*YOUR*', 'SQUAD.'], pos: menuPos },
+  { from: 632, to: 674, kicker: 'SEASON PASS', lines: PORT ? ['A NEW SEASON', '*EVERY MONTH.*'] : ['A NEW', 'SEASON', '*EVERY MONTH.*'], pos: menuPos },
+  { from: 677, to: 721, kicker: 'PASS & PLAY', lines: ['2 PLAYERS.', '*ONE PHONE.*'], pos: menuPos },
 ];
 const flashes = [
   { at: T.goal, len: 5, max: 0.7 }, { at: 144, len: 3, max: 0.35 }, { at: A, len: 3, max: 0.3 }, { at: T.save, len: 5, max: 0.6 }, { at: B, len: 3, max: 0.3 },

@@ -1,10 +1,10 @@
 import type { App } from '../game/App';
 import { h, clear } from './dom';
-import { page, backBtn, chips, swatches, nav } from './common';
+import { page, backBtn, chips, swatches, nav, ask } from './common';
 import { badgeDataURL } from './badge';
 import { flagDataURL } from './flags';
-import { Store } from '../core/Store';
-import { SKIN_TONES, HAIR_COLORS, HAIR_STYLES } from '../data/teams';
+import { Store, type SquadMate } from '../core/Store';
+import { SKIN_TONES, HAIR_COLORS, HAIR_STYLES, nationById } from '../data/teams';
 import { ITEMS } from '../data/items';
 import type { BadgeEmblem, BadgePattern, BadgeShape, HairStyle, KitPattern } from '../data/types';
 import * as C from '../animation/clips';
@@ -12,6 +12,8 @@ import { Audio } from '../audio/AudioEngine';
 import { ownedSeasonItems, ballDesign } from '../modes/Season';
 import { CharacterAsset, hairModel, SCULPT, PAIRED, variationOf, morphsToSculpt } from '../player/CharacterAsset';
 import { SEASON_CELEBRATIONS } from '../modes/Season';
+import { withTabs } from './tabs';
+import { defaultSquad, KEEPER_NAME, moveInOrder, numberTakenBy, randomLook, squad, SQUAD_HAIR, swapNumberWithYou } from '../modes/squad';
 
 const DETAILED_HAIR: [HairStyle, string][] = [['quiff', 'Swept back'], ['short', 'Short crop'], ['fade', 'Fade'], ['mohawk', 'Short sides, long top'], ['bun', 'Man bun'], ['curly', 'Curls'], ['afro', 'Afro'], ['cornrows', 'Cornrows'], ['braids', 'Box braids'], ['dreads', 'Dreadlocks'], ['long', 'Long'], ['buzz', 'Buzz cut'], ['bald', 'Bald']];
 /** the detailed-model style a saved hairstyle shows as */
@@ -22,7 +24,9 @@ function detailedHair(h: HairStyle): HairStyle {
 
 const KIT_COLORS = ['#ffffff', '#111111', '#c8102e', '#0d1b3d', '#0057b8', '#6cabdd', '#008f4c', '#ffd400', '#f5c518', '#ff7a00', '#5b2a86', '#a50044', '#7a1f2b', '#00c2a8', '#ff2e88', '#9aa0a8'];
 
-export function customiseScreen(app: App, back?: () => void) {
+/** `tab`: opened from the Customise tab, so the tab bar shows (leaving by it applies your changes first). */
+export type LockerTab = 'player' | 'face' | 'kit' | 'badge' | 'squad' | 'style' | 'season';
+export function customiseScreen(app: App, back?: () => void, inTabs = false, start: LockerTab = 'player') {
   app.enterMenuScene('custom');
   app.customiseCamera();
   const P = Store.profile, owned = (id: string) => Store.career.owned.includes(id) || ITEMS.find((i) => i.id === id)?.price === 0;
@@ -34,7 +38,15 @@ export function customiseScreen(app: App, back?: () => void) {
     Store.save();
   };
   apply();
-  let tab: 'player' | 'face' | 'kit' | 'badge' | 'style' | 'season' = 'player';
+  let tab: LockerTab = start;
+  /** the squad member being edited: 1..4 a teammate, 'gk' your goalkeeper (shown on the 3D model meanwhile) */
+  let editing: number | 'gk' | null = null;
+  const showMate = (m: SquadMate, keeper: boolean) => {
+    w.taker.model.setLook(keeper ? { ...m.look, gloves: P.look.gloves } : m.look);
+    w.taker.model.setKeeperGear(keeper);
+    w.taker.model.setKit(keeper ? P.team.gkKit : P.team.kit, m.number, P.team.badge, m.name.split(' ').pop());
+    Store.save();
+  };
   const content = h('div');
   const tabs = h('div', { class: 'chips tab-row', style: { marginBottom: '14px' } });
   const badgeImg = h('img', { src: badgeDataURL(P.team.badge, 160), style: { width: '110px' } }) as HTMLImageElement;
@@ -43,8 +55,15 @@ export function customiseScreen(app: App, back?: () => void) {
 
   const renderTabs = () => {
     clear(tabs);
-    for (const [k, l] of [['player', 'Player & Body'], ['face', 'Face & Hair'], ['kit', 'Team & Kits'], ['badge', 'Badge'], ['style', 'Run-up & Celebration'], ['season', '★ Season Items']] as const)
-      tabs.append(h('div', { class: `chip ${tab === k ? 'on' : ''}`, onclick: () => { const was = tab; tab = k; Audio.ui('move'); if ((was === 'face') !== (k === 'face')) app.customiseCamera(k === 'face'); renderTabs(); render(); } }, l));
+    for (const [k, l] of [['player', 'Player & Body'], ['face', 'Face & Hair'], ['kit', 'Team & Kits'], ['badge', 'Badge'], ['squad', 'Squad'], ['style', 'Run-up & Celebration'], ['season', '★ Season Items']] as const)
+      tabs.append(h('div', { class: `chip ${tab === k ? 'on' : ''}`, onclick: () => {
+        const was = tab; tab = k; Audio.ui('move');
+        if ((was === 'face') !== (k === 'face')) app.customiseCamera(k === 'face');
+        if (was === 'squad' && k !== 'squad' && editing !== null) { editing = null; apply(); }
+        renderTabs(); render();
+      } }, l));
+    // keep the chosen tab in sight in the scrolling chip row (it may open on Squad, off to the right)
+    requestAnimationFrame(() => { const on = tabs.querySelector<HTMLElement>('.chip.on'); if (on) tabs.scrollLeft = Math.max(0, on.offsetLeft - tabs.offsetLeft - (tabs.clientWidth - on.offsetWidth) / 2); });
   };
   const render = () => {
     clear(content);
@@ -52,7 +71,7 @@ export function customiseScreen(app: App, back?: () => void) {
       const name = h('input', { type: 'text', value: P.name, maxlength: '18' }) as HTMLInputElement;
       name.oninput = () => { P.name = name.value || 'Player'; apply(); };
       const num = h('input', { type: 'text', inputmode: 'numeric', value: String(P.number), maxlength: '2', style: { width: '80px' } }) as HTMLInputElement;
-      num.oninput = () => { const n = parseInt(num.value); if (n >= 1 && n <= 99) { P.number = n; apply(); } };
+      num.oninput = () => { const n = parseInt(num.value); if (n >= 1 && n <= 99) { if (n !== P.number) swapNumberWithYou(n, P.number); P.number = n; apply(); } };
       const range = (label: string, key: 'height' | 'build', min: number, max: number, ends: [string, string]) => {
         const inp = h('input', { type: 'range', min: String(min * 100), max: String(max * 100), value: String(P.look[key] * 100) }) as HTMLInputElement;
         inp.oninput = () => { P.look[key] = +inp.value / 100; apply(); };
@@ -143,6 +162,8 @@ export function customiseScreen(app: App, back?: () => void) {
         section('Pattern colour', swatches(KIT_COLORS, b.c2, (c) => { b.c2 = c; refreshBadge(); })),
         section('Trim & emblem', swatches(KIT_COLORS, b.c3, (c) => { b.c3 = c; refreshBadge(); })),
       );
+    } else if (tab === 'squad') {
+      content.append(...squadTab());
     } else if (tab === 'season') {
       const kits = ownedSeasonItems('kit'), balls = ownedSeasonItems('ball'), titles = ownedSeasonItems('title'), frames = ownedSeasonItems('frame');
       const none = (what: string) => h('div', { class: 'muted', style: { fontSize: '13px' } }, `No ${what} yet. Earn them on the Season Pass.`);
@@ -168,7 +189,83 @@ export function customiseScreen(app: App, back?: () => void) {
       );
     }
   };
+  /** Squad: the order your five take penalties in, and (for your own club) your teammates' and keeper's names, numbers and looks */
+  function squadTab(): HTMLElement[] {
+    const sq = squad(), nat = P.nation ? nationById(P.nation) : undefined, team = app.userTeam;
+    /** each row's name and number labels, updated as you type (no re-render while an input has focus) */
+    const labels = new Map<SquadMate, { name: HTMLElement; num: HTMLElement }>();
+    const relabel = (m: SquadMate) => { const l = labels.get(m); if (l) { l.name.textContent = m.name; l.num.textContent = String(m.number); } };
+    const editor = (m: SquadMate, keeper: boolean) => {
+      const name = h('input', { type: 'text', value: m.name, maxlength: '18', 'aria-label': 'Name' }) as HTMLInputElement;
+      name.oninput = () => { m.name = name.value.trim() || (keeper ? KEEPER_NAME : 'Player'); relabel(m); showMate(m, keeper); };
+      const num = h('input', { type: 'text', inputmode: 'numeric', value: String(m.number), maxlength: '2', style: { width: '74px' }, 'aria-label': 'Shirt number' }) as HTMLInputElement;
+      const clash = h('div', { class: 'sq-clash' });
+      num.oninput = () => {
+        const n = parseInt(num.value), who = n >= 1 && n <= 99 ? numberTakenBy(n, m) : null;
+        clash.textContent = who ? `#${n} is ${who}'s number` : '';
+        num.classList.toggle('bad', !!who || !(n >= 1 && n <= 99));
+        if (n >= 1 && n <= 99 && !who) { m.number = n; relabel(m); showMate(m, keeper); }
+      };
+      const L = m.look, facial = L.facial ?? (L.beard ? 'beard' : 'stubble');
+      const range = (label: string, key: 'height' | 'build', min: number, max: number) => {
+        const inp = h('input', { type: 'range', min: String(min * 100), max: String(max * 100), value: String(Math.round(L[key] * 100)), 'aria-label': label }) as HTMLInputElement;
+        inp.oninput = () => { L[key] = +inp.value / 100; showMate(m, keeper); };
+        return section(label, inp);
+      };
+      return h('div', { class: 'sq-editor' },
+        h('div', { class: 'row', style: { alignItems: 'flex-start', gap: '10px' } }, h('div', { style: { flex: 1 } }, section('Name', name)), section('Number', num)),
+        clash,
+        section('Skin', swatches(SKIN_TONES, L.skin, (c) => { L.skin = c; showMate(m, keeper); }, false)),
+        section('Hair', chips(SQUAD_HAIR.map((v) => ({ v, label: DETAILED_HAIR.find(([k]) => k === v)?.[1] ?? v })), detailedHair(L.hair), (v) => { L.hair = v as HairStyle; showMate(m, keeper); })),
+        section('Hair colour', swatches(HAIR_COLORS, L.hairColor, (c) => { L.hairColor = c; showMate(m, keeper); }, false)),
+        section('Facial hair', chips([{ v: 'none', label: 'Clean-shaven' }, { v: 'stubble', label: 'Stubble' }, { v: 'beard', label: 'Beard' }], facial, (v) => { L.facial = v as 'none' | 'stubble' | 'beard'; L.beard = v === 'beard'; showMate(m, keeper); })),
+        range('Height', 'height', 0.9, 1.1), range('Build', 'build', 0.85, 1.15),
+        h('div', { class: 'row', style: { gap: '8px' } },
+          h('button', { class: 'btn small', onclick: () => { m.look = randomLook(m.look); Audio.ui('select'); showMate(m, keeper); render(); } }, 'Random look'),
+          h('button', { class: 'btn small primary', onclick: () => { editing = null; apply(); render(); } }, 'Done')),
+        keeper ? h('div', { class: 'muted', style: { fontSize: '12px', marginTop: '10px' } }, 'Your keeper wears the gloves you picked in Player & Body, and the goalkeeper kit from Team & Kits.') : null);
+    };
+    const open = (who: number | 'gk', m: SquadMate, keeper: boolean) => { editing = editing === who ? null : who; if (editing === null) apply(); else showMate(m, keeper); Audio.ui('move'); render(); };
+    const rows = h('div', { class: 'sq-list', role: 'list' });
+    sq.order.forEach((who, pos) => {
+      const t = team.takers[pos], mate = who > 0 && !nat ? sq.mates[who - 1] : null, isOpen = editing === who && !!mate;
+      const nameEl = h('b', {}, t.name), numEl = h('span', { class: 'sq-num' }, String(t.number));
+      if (mate) labels.set(mate, { name: nameEl, num: numEl });
+      rows.append(h('div', { class: `sq-row ${who === 0 ? 'you' : ''} ${isOpen ? 'open' : ''}`, role: 'listitem' },
+        h('span', { class: 'sq-pos' }, String(pos + 1)),
+        numEl,
+        h('span', { class: 'sq-name' }, nameEl, who === 0 ? h('small', {}, 'You') : h('small', {}, t.style)),
+        h('span', { class: 'sq-moves' },
+          h('button', { class: 'sq-mv', 'aria-label': `Move ${t.name} earlier`, disabled: pos === 0, onclick: () => { moveInOrder(pos, -1); Audio.ui('move'); render(); } }, '▲'),
+          h('button', { class: 'sq-mv', 'aria-label': `Move ${t.name} later`, disabled: pos === 4, onclick: () => { moveInOrder(pos, 1); Audio.ui('move'); render(); } }, '▼')),
+        mate ? h('button', { class: 'btn small sq-ed', onclick: () => open(who, mate, false) }, isOpen ? 'Close' : 'Edit') : null));
+      if (isOpen && mate) rows.append(editor(mate, false));
+    });
+    const gk = team.keeper, gkOpen = editing === 'gk' && !nat;
+    const gkName = h('b', {}, gk.name), gkNum = h('span', { class: 'sq-num' }, String(gk.number));
+    if (!nat) labels.set(sq.keeper, { name: gkName, num: gkNum });
+    const keeperRow = h('div', { class: `sq-row gk ${gkOpen ? 'open' : ''}` },
+      h('span', { class: 'sq-pos' }, 'GK'),
+      gkNum,
+      h('span', { class: 'sq-name' }, gkName, h('small', {}, 'Goalkeeper')),
+      !nat ? h('button', { class: 'btn small sq-ed', onclick: () => open('gk', sq.keeper, true) }, gkOpen ? 'Close' : 'Edit') : null);
+    return [
+      h('div', { class: 'muted', style: { fontSize: '13px', lineHeight: '1.5', marginBottom: '12px' } }, nat
+        ? `Playing for ${nat.name}: the national squad takes the field. Set the order you take penalties in, or switch to your own club to name and style your teammates.`
+        : 'Your club, your squad. Set who takes penalties first, and give your teammates and keeper their names, numbers and looks. Ratings stay as they are: your club’s rating rises with your level.'),
+      section('Penalty order', rows),
+      section('Goalkeeper', h('div', { class: 'sq-list' }, keeperRow, gkOpen ? editor(sq.keeper, true) : null)),
+      h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
+        h('button', { class: 'btn small', onclick: () => nav.nation(() => nav.customise()) }, nat ? 'Play for my own club' : 'Play for a nation'),
+        !nat ? h('button', { class: 'btn small', onclick: async () => {
+          if (!(await ask('Reset your squad? Your teammates and keeper go back to their original names, numbers and looks, and you take the first penalty again.', 'Reset', 'Cancel', true))) return;
+          P.squad = defaultSquad(); editing = null; apply(); render();
+        } }, 'Reset squad') : null),
+    ];
+  }
+
   renderTabs(); render();
   const body = h('div', { style: { maxWidth: '560px' } }, tabs, h('div', { class: 'card' }, content));
-  app.show(page('My Player', 'Locker Room', body, h('div', { class: 'row' }, backBtn(() => { apply(); if (back) back(); else { app.enterMenuScene(); nav.menu(); } })), true, true));
+  const pg = page(inTabs ? 'Customise' : start === 'squad' ? 'My team' : 'My Player', 'Locker Room', body, h('div', { class: 'row' }, backBtn(() => { apply(); if (back) back(); else { app.enterMenuScene(); nav.menu(); } })), true, true);
+  app.show(inTabs ? withTabs(pg, 'customise', apply) : pg);
 }

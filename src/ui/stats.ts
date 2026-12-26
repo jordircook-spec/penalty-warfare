@@ -6,6 +6,7 @@ import { Store, type ShotDot } from '../core/Store';
 import { tendency, glanceReputation, weight } from '../ai/Scouting';
 import { DIFFICULTIES } from '../data/difficulty';
 import { GOAL } from '../physics/constants';
+import { withTabs } from './tabs';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const svg = (tag: string, attrs: Record<string, string | number>) => {
@@ -65,7 +66,8 @@ function when(t: number) {
   return d.toLocaleDateString([], { day: 'numeric', month: 'short' });
 }
 
-export function statsScreen(app: App, back: () => void) {
+/** `tab`: opened from the Records tab, so the tab bar shows. */
+export function statsScreen(app: App, back: () => void, tab = false) {
   const c = Store.career.stats, R = Store.records, H = Store.data.history;
   const stat = (v: string, l: string, sub = '') => h('div', { class: 'stat' }, h('div', { class: 'v' }, v), h('div', { class: 'l' }, l), sub ? h('div', { class: 'st-sub' }, sub) : null);
   const overview = h('div', { class: 'stat-grid stats-top' },
@@ -107,5 +109,6 @@ export function statsScreen(app: App, back: () => void) {
       : h('div', { class: 'muted', style: { padding: '12px 0' } }, 'No shootouts yet. Your last 30 are kept here.'));
 
   const body = h('div', { class: 'stats-page' }, overview, h('div', { class: 'grid stats-grid' }, mapCard, h('div', { class: 'grid' }, recs, recent)));
-  app.show(page(Store.profile.name, 'Stats & Records', body, h('div', { class: 'row' }, backBtn(back))));
+  const pg = page(Store.profile.name, tab ? 'Records' : 'Stats & Records', body, h('div', { class: 'row' }, backBtn(back)));
+  app.show(tab ? withTabs(pg, 'records') : pg);
 }

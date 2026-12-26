@@ -254,6 +254,17 @@ export class AudioEngine {
     if (kind === 'select') o.frequency.exponentialRampToValueAtTime(1320, t + 0.08);
     const g = ctx.createGain(); o.connect(g).connect(this.sfxBus); this.env(g, 0.002, 0.08, 0.09, t); o.start(t); o.stop(t + 0.15);
   }
+  /** a bright rising arpeggio for rewards (the daily supply crate opening); gold: a longer, higher one */
+  chime(gold = false) {
+    if (!this.ctx) return;
+    const ctx = this.ctx, t0 = this.now();
+    const notes = gold ? [523.25, 659.25, 783.99, 1046.5, 1318.5] : [587.33, 739.99, 880, 1174.66];
+    notes.forEach((f, i) => {
+      const t = t0 + i * 0.075;
+      const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(f, t);
+      const g = ctx.createGain(); o.connect(g).connect(this.sfxBus); this.env(g, 0.004, 0.085, 0.4, t); o.start(t); o.stop(t + 0.55);
+    });
+  }
   charge(p: number) {
     if (!this.ctx) return;
     const ctx = this.ctx, t = this.now();

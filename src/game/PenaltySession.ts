@@ -17,6 +17,7 @@ import { mindPanel } from '../ui/mind';
 import { exploitPosition, planAIShot, type AIShotPlan } from '../ai/TakerAI';
 import { GOAL, PENALTY_SPOT, BALL } from '../physics/constants';
 import { Shots } from '../camera/CameraDirector';
+import { camLabel, KEEP_CAMS, keeperView, nextCam, SHOOT_CAMS, shooterView } from '../camera/penaltyViews';
 import type { Runup } from '../player/Taker';
 import { clamp, damp, gauss, rand } from '../utils/math';
 import { FreeKickWall } from './Wall';
@@ -345,7 +346,8 @@ export class PenaltySession {
   }
   private camGameplay(blend = 0.9) {
     if (this.isKeeper) {
-      this.world.director.go('keeperView', Shots.fixed(new THREE.Vector3(0, 2.0, -1.2), new THREE.Vector3(0, 0.8, PENALTY_SPOT), 60), blend);
+      const kp = this.world.keeper, at = new THREE.Vector3();
+      this.world.director.go('keeperView', keeperView(Store.settings.camKeep, () => at.set(kp.x, 0, kp.z), () => kp.state !== 'ready' && kp.state !== 'idle'), blend);
     } else if (this.cfg.userRole === 'watch') {
       this.world.director.go('side', Shots.dolly(new THREE.Vector3(13, 2.0, 9), new THREE.Vector3(11, 1.8, 7.5), new THREE.Vector3(0, 1, 4.5), 8, 36, 34), blend);
     } else if (this.cfg.freeKick) {
@@ -362,18 +364,29 @@ export class PenaltySession {
         return { pos, look, fov: vfov };
       }, blend);
     } else {
-      // TV-style broadcast angle: long lens from far behind the spot, goal filling the width of the screen
-      const pos = new THREE.Vector3(0.2, 4.0, PENALTY_SPOT + 20), look = new THREE.Vector3(0, 0.5, 1.5);
+      // your chosen view (Broadcast is the TV angle); pressure slowly creeps the lens in while you stand over the ball
       const tension = this.cfg.pressureReason !== undefined ? this.cfg.pressure : 0;
-      this.world.director.go('behind', (t: number) => {
-        const aspect = innerWidth / Math.max(1, innerHeight);
-        const hfov = 17.3 * Math.PI / 180; // keeps both posts in shot on any screen shape
-        const vfov = Math.max(9.8, 2 * Math.atan(Math.tan(hfov / 2) / aspect) * 180 / Math.PI);
-        // pressure: the camera slowly creeps in while you stand over the ball
-        const creep = 1 - 0.07 * tension * Math.min(1, Math.max(0, t - 0.8) / 6);
-        return { pos, look, fov: vfov * creep };
-      }, blend);
+      const tk = this.world.taker, at = tk.state === 'waiting' || tk.state === 'running' || tk.state === 'kicking' ? tk.pos : tk.runStart;
+      this.world.director.go('behind', shooterView(Store.settings.camShoot, tension, at.clone(), this.spot), blend);
     }
+  }
+  /** the penalty camera can be changed now: you are aiming, running up, or waiting in goal */
+  private get camLive() {
+    const c = this.cfg;
+    if (c.userRole === 'watch' || c.freeKick || this.world.director.name === 'ballTrack') return false;
+    return this.isShooter ? this.phase === 'aim' || this.phase === 'run' : this.isKeeper && (this.phase === 'aiWait' || this.phase === 'run');
+  }
+  /** next camera for your role (HUD button, V, left stick press): kept for later kicks and saved in Settings */
+  private cycleCamera() {
+    if (!this.camLive) return;
+    const s = Store.settings;
+    let name: string;
+    if (this.isKeeper) { s.camKeep = nextCam(KEEP_CAMS, s.camKeep); name = camLabel(KEEP_CAMS, s.camKeep); }
+    else { s.camShoot = nextCam(SHOOT_CAMS, s.camShoot); name = camLabel(SHOOT_CAMS, s.camShoot); }
+    Store.save();
+    Audio.ui('move');
+    this.camGameplay(0.45);
+    this.hud.camTag(`Camera: ${name}`);
   }
   private camFlight() {
     const b = this.world.ball;
@@ -387,7 +400,8 @@ export class PenaltySession {
       const k = Math.min(1, t / 0.9);
       const e = 1 - Math.pow(1 - k, 3);
       const target = b.pos.clone().lerp(new THREE.Vector3(0, 1.0, 0), 0.6);
-      return { pos: start.clone().lerp(new THREE.Vector3(start.x + b.pos.x * 0.1, start.y - 0.3, start.z - 3), e), look: startLook.clone().lerp(target, 0.35 + e * 0.35), fov: fov0 * (1 - 0.08 * e) };
+      // (never into the grass: the Low camera starts a few centimetres above it)
+      return { pos: start.clone().lerp(new THREE.Vector3(start.x + b.pos.x * 0.1, Math.max(0.24, start.y - 0.3), start.z - 3), e), look: startLook.clone().lerp(target, 0.35 + e * 0.35), fov: fov0 * (1 - 0.08 * e) };
     }, 0.0);
   }
   private camReaction() {
@@ -529,6 +543,7 @@ export class PenaltySession {
     Audio.heartbeat(0); this.hud.pressure(null);
     w.director.impact(0.4 + input.power * 0.4);
     this.phase = 'flight'; this.phaseT = 0;
+    this.hud.camButton(false);
     if (this.isShooter) this.hud.action(null);
     this.reticle.visible = false;
     this.hud.hint(null);
@@ -629,6 +644,9 @@ export class PenaltySession {
       return;
     }
     (w.engine.grade.uniforms.uSlowmo as any).value = damp((w.engine.grade.uniforms.uSlowmo as any).value, 0, 6, dt);
+    const live = this.camLive;
+    this.hud.camButton(live);
+    if (live && inp.wasPressed('camera')) this.cycleCamera();
 
     // actors
     w.taker.update(dt);
@@ -915,7 +933,7 @@ export class PenaltySession {
     const kp = this.world.keeper;
     if (kp.diveStartTime < 0 || this.kInput.action === 'react' || this.kInput.at === null) return;
     const off = this.kInput.at;
-    if (this.takerSwitched) { this.kInput.timing = 'Read'; this.hud.timing('Too early: he saw you go', tone.bad); }
+    if (this.takerSwitched) { this.kInput.timing = 'Read'; this.hud.timing('Too early: the taker saw you go', tone.bad); }
     else if (off >= TIMED[0]) { this.kInput.timing = 'Timed'; this.hud.timing('Timed dive', tone.good); }
     else { this.kInput.timing = 'Early'; this.hud.timing('Early guess', '#f5c518'); }
   }

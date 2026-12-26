@@ -228,4 +228,12 @@ export const calmDown = clip('calmDown', 1.1, true, [
   { t: 0.55, p: { ...STAND, shoulderL: [-0.45, 0, 0.45], shoulderR: [-0.45, 0, -0.45], elbowL: [-0.35, 0, 0], elbowR: [-0.35, 0, 0], wristL: [0, 0, -0.5], wristR: [0, 0, 0.5], head: [0.2, 0, 0], kneeL: [0.15, 0, 0], kneeR: [0.15, 0, 0], pos: [0, -0.02, 0] } },
 ]);
 
+/** The main menu's hero pose: standing tall, right fist held to the chest, a slow breath (front-on, for the hub). */
+const HERO: Pose = { ...STAND, shoulderR: [-0.55, 1.1, -0.45], elbowR: [-2.1, 0, 0], wristR: [0, 0, 0.1], shoulderL: [0.04, 0, 0.16], elbowL: [-0.3, 0, 0],
+  spine: [-0.02, 0, 0], chest: [-0.05, 0, 0], head: [0.03, 0, 0], thighL: [0, 0, 0.09], thighR: [0, 0, -0.04], hips: [0, 0.06, 0] };
+export const heroPose = clip('heroPose', 4, true, [
+  { t: 0, p: { ...HERO, pos: [0, 0, 0] } },
+  { t: 2, p: { ...HERO, chest: [-0.08, 0, 0], shoulderR: [-0.57, 1.1, -0.45], shoulderL: [0.04, 0, 0.18], head: [0.0, 0.04, 0], pos: [0, 0.006, 0] } },
+]);
+
 export const CELEBRATIONS: Record<string, Clip> = { fist: fistPump, slide: kneeSlide, arms: aeroplane, shush, salute, heart: heartHands, sky: pointSky, bow: takeBow, calm: calmDown };

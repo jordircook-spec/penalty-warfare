@@ -36,7 +36,7 @@ async function open({ w = 432, h = 768, dpr = 2.5, mobile = true, url = 'http://
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.addInitScript(([save, seed]) => {
-    localStorage.setItem('penalty-warfare-seen-version', '1.3.0');
+    localStorage.setItem('penalty-warfare-seen-version', '1.4.0');
     localStorage.setItem('penalty-kings-save', JSON.stringify(save));
     let s = seed >>> 0;
     Math.random = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -65,7 +65,7 @@ async function open({ w = 432, h = 768, dpr = 2.5, mobile = true, url = 'http://
   await page.evaluate(async () => {
     const { Audio } = await import('/src/audio/AudioEngine.ts');
     window.__A = Audio; window.__alog = [];
-    const keys = ['kick', 'netHit', 'post', 'glove', 'thud', 'whistle', 'roar', 'groan', 'ooh', 'fanWhistles', 'setExcitement', 'startCrowd', 'stopCrowd', 'playMusic', 'ui', 'charge'];
+    const keys = ['kick', 'netHit', 'post', 'glove', 'thud', 'whistle', 'roar', 'groan', 'ooh', 'fanWhistles', 'setExcitement', 'startCrowd', 'stopCrowd', 'playMusic', 'ui', 'charge', 'chime'];
     for (const k of keys) { const o = Audio[k].bind(Audio); Audio[k] = (...a) => { window.__alog.push({ t: performance.now(), k, a }); return o(...a); }; }
   });
   for (let i = 0; ; i++) {
@@ -80,7 +80,8 @@ async function open({ w = 432, h = 768, dpr = 2.5, mobile = true, url = 'http://
       if (capture && rec.dir) {
         await page.evaluate(() => window.__syncAnims());
         const f = path.join(rec.dir, String(rec.n).padStart(5, '0') + '.png');
-        await page.screenshot({ path: f });
+        // DRY=1: step and draw exactly as filming does, without saving frames (a fast way to see what a seed will do)
+        if (!process.env.DRY) await page.screenshot({ path: f });
         rec.frames.push({ f, t: await rec.t() }); rec.n++;
       }
     },

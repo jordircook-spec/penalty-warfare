@@ -14,7 +14,7 @@ Alternative: "Score, save, win the shootout"
 
 ## Promotional text (170 characters; can be changed without a new review)
 
-A new season every month: 30 tiers of free rewards, an optional premium track, and your nation's shootout glory on the line. Step up. Pick your spot. Score.
+A free supply crate every day and a new season every month, with 30 tiers of free rewards. Pick your camera. Pick your spot. Score.
 
 ## Description (4,000 characters)
 
@@ -24,6 +24,7 @@ TAKE THE KICK
 • Aim, charge and release in the green zone. Then time your strike as the boot meets the ball
 • Five shot types: Driven, Power, Finesse, Chip and the cheeky Panenka
 • Bend it with curl, glance to bluff the keeper, and handle the pressure as the crowd hushes
+• Four cameras to shoot from, including over your shoulder and low behind the ball, and three in goal. Switch any time while you aim
 
 KEEP GOAL
 • Read the taker and dive: low, high, left or right, or stand tall and react
@@ -31,6 +32,7 @@ KEEP GOAL
 
 37 NATIONS
 • Choose your country and take on the world in Quick Play, a 16-team knockout Tournament or a 12-event Career from unknown to legend
+• Or play for your own club: name your teammates and keeper, give them shirt numbers and looks, and set the penalty order
 • Free Kicks: bend it over the wall in a 10-kick challenge
 • 2 Players: pass-and-play shootouts on one iPhone
 • Eight training drills, a step-by-step tutorial and 20 missions
@@ -48,7 +50,11 @@ LEVEL UP
 A NEW SEASON EVERY MONTH
 • Earn Season XP from every kick, save, match and challenge
 • 30 tiers of free rewards every season: kits, boots, gloves, match balls, titles and coins
-• Optional Premium track for this season's best items. Every reward is shown before you buy, with no loot boxes
+• Optional Premium track for this season's best items. Every reward is shown before you buy. Nothing random is ever sold
+
+A FREE CRATE EVERY DAY
+• Open a free supply crate once a day for coins, plus XP or Season XP
+• Open one seven days in a row for the gold crate. The odds are shown, and crates are never sold
 
 PLAY YOUR WAY
 • Portrait or landscape
@@ -106,6 +112,12 @@ In-app purchases:
    - It does not renew. The player can choose to buy it again in a later season.
    - All rewards are shown before purchase. There are no random rewards.
 
+Free daily supply crate:
+
+- Main menu → the crate at the top right. One a day, free, with no purchase and no ad.
+- It gives random rewards (coins, XP, Season XP or a 30-minute Season XP boost), never skill points. The odds are shown inside it ("What can be inside").
+- Crates cannot be bought, and nothing in them can be bought.
+
 Ads (Google AdMob):
 
 - Interstitial ads appear only after a match, when the player taps on from the match report.
@@ -117,16 +129,18 @@ Content: real nation names and flags with fictional players. No official crests,
 
 ## Screenshots
 
-`store/screenshots/iphone-6.9/` has eight portrait images, 1290 × 2796. Each is a real screen of the game under a caption band. `store/screenshots/app-store-screenshots-iphone-6.9.zip` holds the same eight. The six version 1.2 images are kept in `store/screenshots/previous-v1.2/`.
+`store/screenshots/iphone-6.9/` has ten portrait images, 1290 × 2796. Each is a real screen of the game under a caption band. `store/screenshots/app-store-screenshots-iphone-6.9.zip` holds the same ten. The eight version 1.3 images are kept in `store/screenshots/previous-v1.3/` and the six version 1.2 images in `store/screenshots/previous-v1.2/`.
 
-1. **Score**: a top-corner penalty and GOAL! ("Pick your spot. Score.").
+1. **Score**: your penalty from the Player camera, over your shoulder, as you time the strike ("Pick your spot. Score.").
 2. **Save it**: the replay of a diving save ("Then save theirs.").
-3. **Free kicks**: the ball curling over the wall ("Curl it over the wall.").
-4. **Player creator**: the Locker Room ("Build your player.").
-5. **Level up**: the gold card after spending skill points ("Train. Level up. Glow up.").
-6. **Main menu**: your player in the stadium ("Your player. Centre stage.").
-7. **Nations**: Quick Play's team picker ("Play for 37 nations.").
-8. **Season Pass**: the free and premium tracks ("A new season every month.").
+3. **Main menu**: your player in the stadium ("Your player. Centre stage.").
+4. **Camera angles**: the Low camera behind the ball ("Pick your angle.").
+5. **Daily crate**: the day-7 gold crate, opened ("A free crate every day.").
+6. **Free kicks**: lined up over the wall ("Curl it over the wall.").
+7. **Player creator**: the Locker Room's face and hair choices ("Build your player.").
+8. **Your squad**: the Squad tab's penalty order ("Your club. Your squad.").
+9. **Level up**: the gold card after spending skill points ("Train. Level up. Glow up.").
+10. **Season Pass**: the free and premium tracks ("A new season every month.").
 
 How they were made:
 

@@ -316,7 +316,7 @@ In Xcode:
    - check the Bundle Identifier;
    - click **+ Capability → In-App Purchase**.
 2. **General**:
-   - **Version** is already set to 1.3.0, the version the game shows in Settings and in What's new (Apple accepts any number for a first release). Set **Build** to 1, 2, 3… one higher for every upload;
+   - **Version** is already set to 1.4.0, the version the game shows in Settings and in What's new (Apple accepts any number for a first release). Set **Build** to 1, 2, 3… one higher for every upload;
    - deployment target iOS 16 (already set). Devices: iPhone only (already set).
 3. Plug in your iPhone, choose it as the run target and press ▶.
 4. **Check on the real phone.** This is the part that hasn't been possible so far:
@@ -338,13 +338,13 @@ After any change to the game, run `npm run app:sync` again before archiving.
 `store/metadata.md` has draft text for everything below.
 
 - **Screenshots**: `store/screenshots/iphone-6.9/` (or the zip next to it).
-  - Eight portrait images, 1290 × 2796, a size Apple accepts for the 6.9" iPhone slot. Apple scales them down for smaller iPhones. Upload them in their numbered order: the first three show in search results.
+  - Ten portrait images, 1290 × 2796, a size Apple accepts for the 6.9" iPhone slot (it takes up to ten). Apple scales them down for smaller iPhones. Upload them in their numbered order: the first three show in search results.
   - Each is a real screen of the game under a caption. They were captured from the game's web build in a phone-sized window at the Ultra graphics setting, not from an iPhone. Compare them with the app on your phone and retake any that differ.
-  - The version 1.2 set is kept in `store/screenshots/previous-v1.2/`.
+  - Earlier sets are kept in `store/screenshots/previous-v1.3/` and `store/screenshots/previous-v1.2/`.
 - **Name, subtitle, description, keywords, promotional text, support URL, Marketing URL (for app-ads.txt) and privacy policy URL.**
 - **Category**: Games → Sports, with Casual as an optional secondary.
 - **Age rating**:
-  - Answer the questionnaire honestly. There is no violence beyond football, no gambling or random paid rewards, and no chat or user content.
+  - Answer the questionnaire honestly. There is no violence beyond football, no gambling or random paid rewards, and no chat or user content. The daily supply crate gives random rewards, but it is free and never sold, and it shows its odds.
   - The game asks AdMob for ads rated up to **PG**. That suits a **9+** rating, though Apple sets the final rating from your answers.
   - If you aim for 4+, change `maxAdContentRating` in `config.ts` to `'General'`.
   - Don't enter the Kids category: it bans most ads.

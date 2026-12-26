@@ -23,11 +23,12 @@ Section 4 lists what's left in order. [APP_STORE_GUIDE.md](APP_STORE_GUIDE.md) h
 
 Status key: ✅ done and checked here · 🟡 done in code, but needs an iPhone build or your account to finish or test · ❌ missing
 
-**Version 1.3 (December 2026).** The app is now version 1.3.0, the same number the game shows in Settings. Version 1.3 added a new main menu, skill points, traits, drills, card glow-ups and new looks. The purchases are unchanged:
+**Version 1.4 (December 2026).** The app is now version 1.4.0, the same number the game shows in Settings. Version 1.4 adds a new dark-and-gold menu with a tab bar, a daily supply crate, camera angles, your own squad and a stadium upgrade. Version 1.3 added skill points, traits, drills, card glow-ups and new looks. The purchases are unchanged:
 
 - Remove Ads (£1.99, non-consumable) and the Premium Season Pass (£2.99 a season, non-renewing) work exactly as described below.
 - The monetisation unit tests still pass.
-- 1.3 adds nothing to buy. Skill points come only from levelling up and can't be bought.
+- 1.4 adds nothing to buy. The daily crate is free, needs no ad, shows its odds before it opens and is **never sold** (paid random boxes need odds disclosure under Apple's guideline 3.1.1 and are restricted in some countries). Its rewards are coins, XP and Season XP, never skill points.
+- Skill points come only from levelling up and can't be bought.
 - The AdMob App ID is still Google's **test** ID until you send yours.
 
 The two blockers above still apply.
@@ -106,7 +107,7 @@ The two blockers above still apply.
 | Privacy policy | 🟡 | Template in `store/privacy-policy.md`. Fill in your details and host it |
 | App Privacy label and ad disclosures | 🟡 | The answers are in APP_STORE_GUIDE.md §6. You enter them in App Store Connect |
 | StoreKit configuration | ✅ | `ios/App/PenaltyWarfare.storekit` has both products at UK prices and is in the Xcode project |
-| Screenshots | ✅ · 🟡 | Eight at 1290 × 2796, a 6.9" iPhone size, in `store/screenshots/iphone-6.9/` (version 1.3; the 1.2 set is kept in `previous-v1.2/`). They come from the web build in emulation at the Ultra setting, so compare them with the app on your iPhone |
+| Screenshots | ✅ · 🟡 | Ten at 1290 × 2796, a 6.9" iPhone size, in `store/screenshots/iphone-6.9/` (version 1.4; earlier sets are kept in `previous-v1.3/` and `previous-v1.2/`). They come from the web build in emulation at the Ultra setting, so compare them with the app on your iPhone |
 | Listing and review notes | ✅ | `store/metadata.md`: name, subtitle, description, keywords, IAP text and review notes |
 | Export compliance | ✅ | `ITSAppUsesNonExemptEncryption = false` |
 | SKAdNetwork IDs (ad attribution) | ✅ | Info.plist has Google's full list of 50 IDs (published 30 January 2026). Check it again before each release |
@@ -139,7 +140,7 @@ The two blockers above still apply.
    - Optional stopgap: the iPhone app could hide premium-track items unless the store confirms that season's pass. A player moving to a new phone would then tap Restore to see them again. Say if you want it.
 3. **Rewarded-ad rewards are given by the app** when Google's SDK reports the reward. That's fine for local progress. Online, use AdMob's server-side verification.
 4. **Ad pacing counts matches per app session.** Reopening the app restarts the 2 free matches. That's generous to players on purpose.
-5. **Screenshots come from emulation**, not an iPhone: the eight version 1.3 screenshots and the promo set were captured from the web build in a phone-sized window at the Ultra setting.
+5. **Screenshots come from emulation**, not an iPhone: the ten version 1.4 screenshots and the promo set were captured from the web build in a phone-sized window at the Ultra setting.
 6. **App Review can't be predicted.** The setup follows Apple's published product types and guidelines (non-consumable for a permanent unlock, non-renewing subscription for a timed pass, Restore buttons, ads rated to the age rating), but the reviewer decides.
 
 ## 5. Next steps, in order

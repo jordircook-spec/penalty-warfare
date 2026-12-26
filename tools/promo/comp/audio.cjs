@@ -33,7 +33,7 @@ const music = fs.readFileSync(path.join(__dirname, 'music.js'), 'utf8');
     // eslint-disable-next-line no-new-func
     new Function('ctx', 'out', 'cue', 'rand', music + '\nscoreTrailer(ctx, out, cue, rand);')(ctx, mus, {
       goal: EDL.hits.goal, save: EDL.hits.save, fk: EDL.hits.fk, end: EDL.hits.end, total,
-      cuts: EDL.shots.filter((s) => s.layout === 'framed' && s.from < EDL.end.from && !Object.values(EDL.hits).some((h) => Math.abs(h - s.from / EDL.fps) < 0.01)).map((s) => s.from / EDL.fps),
+      cuts: EDL.shots.filter((s) => s.layout === 'framed' && !s.soft && s.from < EDL.end.from && !Object.values(EDL.hits).some((h) => Math.abs(h - s.from / EDL.fps) < 0.01)).map((s) => s.from / EDL.fps),
       soon: (EDL.end.from + 30) / EDL.fps, slows: EDL.slows,
     }, rand);
     // schedule the game's sounds: one suspend per render quantum (128 samples)

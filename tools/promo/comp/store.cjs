@@ -1,17 +1,19 @@
-// node store.cjs <stillsdir> <outdir>  → App Store screenshots, 1290 × 2796, from real 1290 × 2328 game captures + a caption band
+// node store.cjs <stillsdir> <outdir>  → 10 App Store screenshots, 1290 × 2796, from real 1290 × 2328 game captures + a caption band
 const fs = require('fs'); const path = require('path');
 const { chromium } = require('playwright');
 const { CSS, logoMark } = require('./brand.cjs');
 const [STILLS, OUT] = process.argv.slice(2);
 const SHOTS = [
-  ['1-score', 'goal', 'PICK YOUR SPOT.', '*SCORE.*', 'Aim, charge, then time your strike.'],
+  ['1-score', 'runup', 'PICK YOUR SPOT.', '*SCORE.*', 'Aim, charge, then time your strike.'],
   ['2-save-it', 'save_replay_60', 'THEN *SAVE* THEIRS.', '', 'Read the taker. Dive, jump or stand tall.'],
-  ['3-free-kicks', 'fk_wall', 'CURL IT OVER', '*THE WALL.*', 'Seven free-kick spots, 18 to 28 metres out.'],
-  ['4-player-creator', 'hair_Dreadlocks', 'BUILD *YOUR* PLAYER.', '', '13 haircuts, face shapes, kits and boots.'],
-  ['5-level-up', 'card_gold', 'TRAIN. LEVEL UP.', '*GLOW UP.*', 'Skill points, traits and card glow-ups.'],
-  ['6-main-menu', 'hub', 'YOUR PLAYER.', '*CENTRE STAGE.*', 'Tap to celebrate. Drag to turn the camera.'],
-  ['7-nations', 'nations', 'PLAY FOR', '*37 NATIONS.*', 'Quick Play, Tournament and Career.'],
-  ['8-season-pass', 'season', 'A NEW SEASON', '*EVERY MONTH.*', '30 tiers of free rewards every season.'],
+  ['3-main-menu', 'hub', 'YOUR PLAYER.', '*CENTRE STAGE.*', 'Tap to celebrate. Drag to turn.'],
+  ['4-camera-angles', 'cam_low', 'PICK YOUR', '*ANGLE.*', 'Four cameras to shoot from, three in goal.'],
+  ['5-daily-crate', 'crate_open', 'A FREE CRATE', '*EVERY DAY.*', 'Coins, XP and Season XP. Odds shown. Never sold.'],
+  ['6-free-kicks', 'fk_aim', 'CURL IT OVER', '*THE WALL.*', 'Seven free-kick spots, 18 to 28 metres out.'],
+  ['7-player-creator', 'hair_Dreadlocks', 'BUILD *YOUR* PLAYER.', '', '13 haircuts, face shapes, kits and boots.'],
+  ['8-your-squad', 'squad_list', 'YOUR CLUB.', '*YOUR SQUAD.*', 'Name your teammates and set the penalty order.'],
+  ['9-level-up', 'card_gold', 'TRAIN. LEVEL UP.', '*GLOW UP.*', 'Skill points, traits and card glow-ups.'],
+  ['10-season-pass', 'season', 'A NEW SEASON', '*EVERY MONTH.*', '30 tiers of free rewards every season.'],
 ];
 const md = (s) => s.replace(/\*(.+?)\*/g, '<em>$1</em>');
 const page = (still, a, b, sub) => `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}

@@ -14,7 +14,7 @@ import { playerRating, rankOf } from './rating';
  */
 export const SKILL_IDS: SkillId[] = ['FIN', 'PLA', 'POW', 'TIM', 'CMP', 'GK'];
 export const SKILL_INFO: Record<SkillId, { label: string; does: string; builds: string }> = {
-  FIN: { label: 'Finishing', does: 'Your player’s accuracy when he steps up: less scatter on every kind of shot.', builds: 'Scoring penalties. Drills: Accuracy, Timed Shooting, Goalkeeper Challenge.' },
+  FIN: { label: 'Finishing', does: 'Your accuracy when you step up: less scatter on every kind of shot.', builds: 'Scoring penalties. Drills: Accuracy, Timed Shooting, Goalkeeper Challenge.' },
   PLA: { label: 'Placement', does: 'Finesse, chips and Panenkas stray up to 15% less (other shots 5%).', builds: 'Goals near a post or high. Drills: Target Practice, Curled Shots.' },
   POW: { label: 'Power', does: 'Up to 6% more pace, and the green power zone reaches further.', builds: 'Goals at 100 km/h or more. Drill: Power Training.' },
   TIM: { label: 'Timing', does: 'Wider windows for Perfect (up to 0.08 s) and Good timing.', builds: 'Perfect timings, in matches and drills.' },

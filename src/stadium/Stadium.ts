@@ -4,7 +4,7 @@ import type { StadiumDef } from '../data/stadiums';
 import { GOAL, PENALTY_SPOT } from '../physics/constants';
 import { Crowd, type Seat } from './Crowd';
 import { Net } from './Net';
-import { adBoardTexture, buildingTexture, canvas, fenceTexture, flagTexture, grassTexture, graffitiTexture, noiseTexture, seatTexture, skyMaterial, tex, shade, BRANDS } from './textures';
+import { adBoardTexture, aisleTexture, roofSpillTexture, buildingTexture, canvas, fenceTexture, flagTexture, glassTextures, grassTexture, graffitiTexture, noiseTexture, seatTexture, skyMaterial, tex, shade, BRANDS } from './textures';
 import { seeded } from '../utils/math';
 
 export interface StadiumOptions { def: StadiumDef; homeColor: string; awayColor: string; quality: 'low' | 'medium' | 'high' | 'ultra'; }
@@ -39,7 +39,7 @@ function roundedRectPath(ax: number, az: number, r: number, cz: number): PathPt[
   return out;
 }
 
-type StripKind = 'tread' | 'riser' | 'fascia' | 'wall' | 'roof' | 'roofTop';
+type StripKind = 'tread' | 'riser' | 'fascia' | 'wall' | 'roof' | 'roofTop' | 'glass';
 
 export class Stadium {
   group = new THREE.Group();
@@ -212,24 +212,30 @@ export class Stadium {
     const path = roundedRectPath(ax, az, r0, CZ);
     const strips: { a: [number, number]; b: [number, number]; kind: StripKind }[] = [];
     const rows: { d: number; h: number }[] = [];
-    // tier layout (d = outward offset from inner edge, h = height)
+    /** every seat row as a step (for the aisle stairs) */
+    const steps: { d: number; h: number; depth: number; rise: number }[] = [];
+    // tier layout (d = outward offset from inner edge, h = height). Between the tiers a glass-fronted hospitality
+    // level sits under the overhang of the tier above: a walkway, the glass, then the upper tier's soffit and fascia.
     const layout = [
       { d0: 0, h0: 1.1, rows: 24, depth: 0.8, rise: 0.42 },
-      { d0: 15.5, h0: 14.5, rows: 20, depth: 0.82, rise: 0.52 },
-      { d0: 28, h0: 28.5, rows: 18, depth: 0.85, rise: 0.6 },
+      { d0: 17.6, h0: 17.2, rows: 20, depth: 0.82, rise: 0.52 },
+      { d0: 32.6, h0: 33.0, rows: 18, depth: 0.85, rise: 0.6 },
     ].slice(0, tiers);
     let lastD = 0, lastH = 0;
     layout.forEach((L, ti) => {
       if (ti === 0) strips.push({ a: [0, 0], b: [0, L.h0], kind: 'fascia' });
       else {
-        strips.push({ a: [lastD, lastH], b: [lastD, L.h0 - 2.6], kind: 'wall' });
-        strips.push({ a: [L.d0, L.h0 - 2.6], b: [lastD, L.h0 - 2.6], kind: 'wall' }); // soffit
-        strips.push({ a: [L.d0, L.h0 - 2.6], b: [L.d0, L.h0], kind: 'fascia' });
+        const glassD = lastD + 1.4, soffit = L.h0 - 2.6;
+        strips.push({ a: [lastD, lastH], b: [glassD, lastH], kind: 'tread' }); // walkway in front of the boxes
+        strips.push({ a: [glassD, lastH], b: [glassD, soffit], kind: 'glass' });
+        strips.push({ a: [L.d0, soffit], b: [glassD, soffit], kind: 'wall' }); // soffit
+        strips.push({ a: [L.d0, soffit], b: [L.d0, L.h0], kind: 'fascia' });
       }
       let dd = L.d0, hh = L.h0;
       for (let i = 0; i < L.rows; i++) {
         strips.push({ a: [dd, hh], b: [dd + L.depth, hh], kind: 'tread' });
         rows.push({ d: dd + L.depth * 0.45, h: hh });
+        steps.push({ d: dd, h: hh, depth: L.depth, rise: L.rise });
         strips.push({ a: [dd + L.depth, hh], b: [dd + L.depth, hh + L.rise], kind: 'riser' });
         dd += L.depth; hh += L.rise;
       }
@@ -241,10 +247,17 @@ export class Stadium {
     const roofInner = intl ? 6 : 4;
     strips.push({ a: [lastD + 0.5, topH + 1], b: [roofInner, topH + 6], kind: 'roof' });
     strips.push({ a: [roofInner, topH + 6.6], b: [lastD + 0.5, topH + 2], kind: 'roofTop' });
+    // catwalk under the floodlight ring along the roof's front edge
+    strips.push({ a: [roofInner - 0.5, topH + 5.25], b: [roofInner + 1.9, topH + 5.25], kind: 'wall' });
 
     // materials
     const accent = d.accent;
-    const seatC1 = intl ? '#c8102e' : d.id === 'night' ? '#1a3a8a' : '#8a1022';
+    // Grand Arena: orange seats under a white canopy roof; Night Lights blue; the national stadium red
+    const seatC1 = intl ? '#c8102e' : d.id === 'night' ? '#1a3a8a' : '#d8581a';
+    const whiteRoof = d.id !== 'night';
+    const [glassC, glassE] = glassTextures(d.id.length * 7 + 3);
+    const glassTex = tex(glassC, {}), glassEm = tex(glassE, {});
+    glassTex.wrapS = glassEm.wrapS = THREE.RepeatWrapping;
     const seatTex = tex(seatTexture(seatC1, shade(seatC1, 0.4)), { repeat: [1, 1] });
     seatTex.wrapS = seatTex.wrapT = THREE.RepeatWrapping;
     const fasciaTex = tex(adBoardTexture(11), {});
@@ -255,8 +268,14 @@ export class Stadium {
       riser: new THREE.MeshStandardMaterial({ map: seatTex, roughness: 0.7 }),
       fascia: new THREE.MeshStandardMaterial({ map: fasciaTex, emissive: '#ffffff', emissiveMap: fasciaTex, emissiveIntensity: 0.12, roughness: 0.75 }),
       wall: new THREE.MeshStandardMaterial({ color: '#2a2c31', roughness: 0.9 }),
-      roof: new THREE.MeshStandardMaterial({ color: '#3a3d44', roughness: 0.6, metalness: 0.5, side: THREE.DoubleSide }),
+      // the scene's env map is a capture of the floodlit pitch, so a white underside would glow green with it: the canopy
+      // skips it (Lambert) and takes a neutral floodlight spill instead, brightest at the front edge by the lights
+      roof: whiteRoof ? (d.time === 'day'
+        ? new THREE.MeshLambertMaterial({ color: '#d4d8de', emissive: '#8f949c', side: THREE.DoubleSide }) // sunlit membrane: evenly bright
+        : new THREE.MeshLambertMaterial({ color: '#c3c8cf', emissive: '#ffffff', emissiveMap: tex(roofSpillTexture(), { aniso: 2 }), emissiveIntensity: 0.6, side: THREE.DoubleSide }))
+        : new THREE.MeshStandardMaterial({ color: '#3a3d44', roughness: 0.6, metalness: 0.5, side: THREE.DoubleSide }),
       roofTop: new THREE.MeshStandardMaterial({ color: '#c9ccd2', roughness: 0.5, metalness: 0.3, side: THREE.DoubleSide }),
+      glass: new THREE.MeshStandardMaterial({ map: glassTex, emissive: '#ffffff', emissiveMap: glassEm, emissiveIntensity: d.time === 'day' ? 0.45 : d.time === 'dusk' ? 0.95 : 1.25, roughness: 0.16, metalness: 0.35, envMapIntensity: 1.3 }),
     };
     const kinds = Object.keys(mats) as StripKind[];
     const geos: Record<string, { pos: number[]; uv: number[] }> = {};
@@ -273,7 +292,7 @@ export class Stadium {
         const len = A0.distanceTo(A1);
         const u0 = acc, u1 = acc + len;
         acc = u1;
-        const scaleU = s.kind === 'fascia' ? 1 / 40 : s.kind === 'riser' ? 1 / 4.1 : 1 / 8;
+        const scaleU = s.kind === 'fascia' ? 1 / 40 : s.kind === 'riser' ? 1 / 4.1 : s.kind === 'glass' ? 1 / 6 : 1 / 8;
         const quad = [[A0, s.a[1], u0, 0], [A1, s.a[1], u1, 0], [B1, s.b[1], u1, 1], [A0, s.a[1], u0, 0], [B1, s.b[1], u1, 1], [B0, s.b[1], u0, 1]] as const;
         for (const [v, y, u, vv] of quad) { G.pos.push(v.x, y, v.y); G.uv.push(u * scaleU, vv); }
       }
@@ -292,7 +311,8 @@ export class Stadium {
     const lampGeo = new THREE.BoxGeometry(1.6, 0.5, 0.9);
     const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(this.def.time === 'day' ? '#bfc6d6' : '#fffaf0').multiplyScalar(this.def.time === 'day' ? 1 : 6) });
     const lampPts: THREE.Vector3[] = [];
-    const walk = (dOff: number, spacing: number, cb: (p: THREE.Vector2, n: THREE.Vector2) => void) => {
+    /** step along the bowl at an offset: cb gets the point, its normal, the path parameter (segment + fraction) and the segment's length there */
+    const walk = (dOff: number, spacing: number, cb: (p: THREE.Vector2, n: THREE.Vector2, t: number, segL: number) => void) => {
       let carry = 0;
       for (let i = 0; i < N; i++) {
         const p0 = path[i], p1 = path[(i + 1) % N];
@@ -302,12 +322,81 @@ export class Stadium {
         while (s < L) {
           const f = s / L;
           const n = p0.n.clone().lerp(p1.n, f).normalize();
-          cb(A.clone().lerp(B, f), n);
+          cb(A.clone().lerp(B, f), n, i + f, L);
           s += spacing;
         }
         carry = s - L;
       }
     };
+    const pointAt = (t: number, dOff: number) => {
+      const i = ((Math.floor(t) % N) + N) % N, f = t - Math.floor(t), p0 = path[i], p1 = path[(i + 1) % N];
+      return p0.p.clone().addScaledVector(p0.n, dOff).lerp(p1.p.clone().addScaledVector(p1.n, dOff), f);
+    };
+    const segLenAt = (t: number, dOff: number) => {
+      const i = ((Math.floor(t) % N) + N) % N, p0 = path[i], p1 = path[(i + 1) % N];
+      return p0.p.clone().addScaledVector(p0.n, dOff).distanceTo(p1.p.clone().addScaledVector(p1.n, dOff));
+    };
+
+    // aisles: stairs up every tier, splitting the seats into blocks. On the straights they sit every 12 m,
+    // symmetric about the middle (so either side of the goal behind it); two in each corner.
+    const aisles: number[] = [];
+    const straightSeg = (i: number) => path[i].n.distanceTo(path[(i + 1) % N].n) < 1e-6;
+    for (let i = 0; i < N;) {
+      const straight = straightSeg(i);
+      let j = i; while (j < N && straightSeg(j) === straight) j++;
+      if (straight) {
+        const segL = path[i].p.distanceTo(path[(i + 1) % N].p), mid = (segL * (j - i)) / 2;
+        for (let o = 6; o < mid - 2; o += 12) aisles.push(i + (mid - o) / segL, i + (mid + o) / segL);
+      } else aisles.push(i + (j - i) / 3, i + (2 * (j - i)) / 3);
+      i = j;
+    }
+    const AISLE_HALF = 0.6;
+    const inAisle = (t: number, segL: number, margin: number) => aisles.some((a) => {
+      let dt = t - a; dt -= Math.round(dt / N) * N;
+      return Math.abs(dt) * segL < AISLE_HALF + margin;
+    });
+    {
+      const pos: number[] = [], uv: number[] = [];
+      const quad = (a: THREE.Vector2, ya: number, b: THREE.Vector2, yb: number, c: THREE.Vector2, yc: number, e: THREE.Vector2, ye: number, v0: number, v1: number) => {
+        for (const [p, y, u, v] of [[a, ya, 0, v0], [b, yb, 1, v0], [c, yc, 1, v1], [a, ya, 0, v0], [c, yc, 1, v1], [e, ye, 0, v1]] as const) { pos.push(p.x, y, p.y); uv.push(u, v); }
+      };
+      for (const t of aisles) {
+        const ends = (dOff: number) => { const w = AISLE_HALF / segLenAt(t, dOff); return [pointAt(t - w, dOff), pointAt(t + w, dOff)]; };
+        for (const st of steps) {
+          // two half-height steps per seat row; the yellow nosing (v = 1) runs along the front edge of each tread
+          const dM = st.d + st.depth / 2, dB = st.d + st.depth - 0.015, hM = st.h + st.rise / 2;
+          const [a0, a1] = ends(st.d), [m0, m1] = ends(dM), [b0, b1] = ends(dB);
+          quad(a0, st.h + 0.015, a1, st.h + 0.015, m1, st.h + 0.015, m0, st.h + 0.015, 1, 0.2);
+          quad(m0, st.h, m1, st.h, m1, hM, m0, hM, 0.4, 0.5);
+          quad(m0, hM, m1, hM, b1, hM, b0, hM, 1, 0.2);
+          quad(b0, hM, b1, hM, b1, st.h + st.rise, b0, st.h + st.rise, 0.4, 0.5);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.computeVertexNormals();
+      const stairs = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex(aisleTexture(), { aniso: 4 }), roughness: 0.92, side: THREE.DoubleSide }));
+      stairs.receiveShadow = true;
+      this.group.add(stairs);
+    }
+
+    // white steel ribs under the roof, from the back wall out to the floodlight ring
+    {
+      const ribs: THREE.Matrix4[] = [];
+      const up = new THREE.Vector3(0, 0, 1), q = new THREE.Quaternion(), sc = new THREE.Vector3(), mid = new THREE.Vector3();
+      walk(roofInner, 7.5, (p, n) => {
+        const back = new THREE.Vector3(p.x + n.x * (lastD + 0.5 - roofInner), topH + 0.45, p.y + n.y * (lastD + 0.5 - roofInner));
+        const front = new THREE.Vector3(p.x, topH + 5.45, p.y);
+        const dir = front.clone().sub(back), len = dir.length();
+        q.setFromUnitVectors(up, dir.normalize());
+        mid.copy(back).add(front).multiplyScalar(0.5);
+        ribs.push(new THREE.Matrix4().compose(mid, q, sc.set(1, 1, len)));
+      });
+      const ribMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.35, 0.75, 1), new THREE.MeshLambertMaterial({ color: whiteRoof ? '#eef0f3' : '#6b707a', emissive: whiteRoof ? '#7d8188' : '#2a2c31' }), ribs.length);
+      ribs.forEach((m, i) => ribMesh.setMatrixAt(i, m));
+      this.group.add(ribMesh);
+    }
     walk(roofInner + 0.6, 2.2, (p) => lampPts.push(new THREE.Vector3(p.x, topH + 5.6, p.y)));
     const lamps = new THREE.InstancedMesh(lampGeo, lampMat, lampPts.length);
     const m4 = new THREE.Matrix4();
@@ -321,8 +410,8 @@ export class Stadium {
     const seats: Seat[] = [];
     const rnd = seeded(42);
     for (const row of rows) {
-      walk(row.d, 0.62, (p, n) => {
-        if (rnd() > fill) return;
+      walk(row.d, 0.62, (p, n, t, segL) => {
+        if (rnd() > fill || inAisle(t, segL, 0.22)) return;
         // sections: behind our goal = home end; far end corner = away fans
         const awayEnd = p.y > CZ + 40 && p.x > 0;
         const homeSide = !awayEnd && (p.y < CZ - 10 || rnd() < 0.7);

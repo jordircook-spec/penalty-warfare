@@ -182,7 +182,7 @@ export const HAND_SHAPES: Record<Gesture, HandShape> = {
 };
 /** the hand shapes that go with an animation clip: [left, right] */
 const GESTURES: Record<string, [Gesture, Gesture]> = {
-  fistPump: ['fist', 'fist'], gkCelebrate: ['fist', 'fist'], pointSky: ['point', 'point'], shush: ['relaxed', 'point'],
+  fistPump: ['fist', 'fist'], gkCelebrate: ['fist', 'fist'], heroPose: ['relaxed', 'fist'], pointSky: ['point', 'point'], shush: ['relaxed', 'point'],
   kneeSlide: ['open', 'open'], aeroplane: ['open', 'open'], clap: ['open', 'open'], calmDown: ['open', 'open'], salute: ['relaxed', 'open'],
   heartHands: ['cup', 'cup'], handsOnHead: ['open', 'open'], gkFrustrated: ['open', 'open'],
   gkHoldStand: ['cup', 'cup'], gkLyingHold: ['cup', 'cup'],
@@ -267,7 +267,7 @@ export const EXPRESSIONS = ['smile', 'mouthOpen', 'browsDown'] as const;
 type Mood = readonly [smile: number, mouthOpen: number, browsDown: number];
 const FOCUS: Mood = [0, 0.2, 0.45], NEUTRAL: Mood = [0, 0, 0];
 const MOODS: Record<string, Mood> = {
-  salute: [0.25, 0, 0.15], heartHands: [0.85, 0.15, 0], pointSky: [0.6, 0.45, 0], takeBow: [0.55, 0, 0], calmDown: [0.35, 0.1, 0.35],
+  heroPose: [0.12, 0, 0.32], salute: [0.25, 0, 0.15], heartHands: [0.85, 0.15, 0], pointSky: [0.6, 0.45, 0], takeBow: [0.55, 0, 0], calmDown: [0.35, 0.1, 0.35],
   // celebrations
   fistPump: [0.45, 0.7, 0.35], kneeSlide: [0.8, 0.5, 0], aeroplane: [0.85, 0.4, 0], clap: [0.7, 0.15, 0], shush: [0.3, 0, 0.25],
   gkCelebrate: [0.5, 0.65, 0.3], gkHoldStand: [0.35, 0, 0], gkLyingHold: [0.3, 0.1, 0],

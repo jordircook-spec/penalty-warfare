@@ -36,11 +36,16 @@ export class MatchHUD {
   private input: Input | null = null;
   private actionBtn = h('button', { class: 'touch-action', style: { display: 'none' } });
   private pauseBtn = h('button', { class: 'touch-pause', 'aria-label': 'Pause' }, h('i'), h('i'));
+  /** change the penalty camera (V on a keyboard, the left stick press on a controller) */
+  private camBtn = h('button', { class: 'hud-cam', 'aria-label': 'Change camera', title: 'Change camera (V)', style: { display: 'none' },
+    html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 8.5a2 2 0 0 1 2-2h2.2l1.5-2h6.6l1.5 2H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.6"/></svg>' });
+  private camOn = false;
+  private camTagEl = h('div', { class: 'cam-tag', role: 'status', 'aria-live': 'polite' });
   private curveBtns: HTMLElement[] = [];
   private actionMode: 'shoot' | 'dive' | 'strike' | null = null;
 
   constructor() {
-    this.el.append(this.vignette, this.scorebug, this.card, this.aim, this.hintEl, this.bannerEl, this.replayEl, this.skipEl, this.introEl, this.feedbackEl, this.mindEl, this.pressureEl, this.actionBtn, this.pauseBtn);
+    this.el.append(this.vignette, this.scorebug, this.card, this.aim, this.hintEl, this.bannerEl, this.replayEl, this.skipEl, this.introEl, this.feedbackEl, this.mindEl, this.pressureEl, this.actionBtn, this.pauseBtn, this.camBtn, this.camTagEl);
     this.buildAim();
     this.setTouch(isTouchDevice());
   }
@@ -56,6 +61,7 @@ export class MatchHUD {
     };
     hold(this.actionBtn, 'shoot');
     hold(this.pauseBtn, 'pause');
+    hold(this.camBtn, 'camera');
     hold(this.curveBtns[0], 'curveL');
     hold(this.curveBtns[1], 'curveR');
     // switch to touch layout the moment a finger is used (covers hybrid laptops too)
@@ -63,6 +69,22 @@ export class MatchHUD {
   }
 
   get touch() { return this.el.classList.contains('touch'); }
+  /** show the camera button only while the penalty camera can be changed */
+  camButton(on: boolean) { if (on !== this.camOn) { this.camOn = on; this.camBtn.style.display = on ? '' : 'none'; } }
+  /** a short label naming the camera you switched to */
+  camTag(text: string) {
+    const el = this.camTagEl;
+    el.textContent = text;
+    // on a portrait phone, sit just under the player card and the keeper's file (with its Look buttons), not on them
+    let top = '';
+    if (document.documentElement.classList.contains('portrait')) {
+      const base = this.el.getBoundingClientRect().top;
+      const low = Math.max(...[this.card, this.mindEl].filter((e) => e.offsetParent !== null).map((e) => e.getBoundingClientRect().bottom));
+      if (low > base) top = `${Math.round(low - base + 10)}px`;
+    }
+    el.style.top = top;
+    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  }
   private setTouch(on: boolean) {
     this.el.classList.toggle('touch', on);
     this.curveBtns[0].textContent = on ? '◀' : 'Q'; this.curveBtns[1].textContent = on ? '▶' : 'E';
@@ -126,7 +148,9 @@ export class MatchHUD {
 
   setTaker(name: string, number: number, team: string, meta: string, vs: string) {
     clear(this.card);
-    this.card.append(h('div', { class: 'player-card' }, h('div', { class: 'num' }, String(number)), h('div', { class: 'info' }, h('div', { class: 'nm' }, name), h('div', { class: 'meta' }, `${team} · ${meta}`), h('div', { class: 'vs' }, vs))));
+    // a narrow card (portrait) wraps its lines only between the "·" parts, never inside one ("86 OVR", "Shot-stopper")
+    const parts = (s: string) => s.split(' · ').flatMap((c, i, all) => (i < all.length - 1 ? [h('span', { class: 'nb' }, `${c} ·`), ' '] : [h('span', { class: 'nb' }, c)]));
+    this.card.append(h('div', { class: 'player-card' }, h('div', { class: 'num' }, String(number)), h('div', { class: 'info' }, h('div', { class: 'nm' }, name), h('div', { class: 'meta' }, ...parts(`${team} · ${meta}`)), h('div', { class: 'vs' }, ...parts(vs)))));
   }
   hideTaker() { clear(this.card); }
 

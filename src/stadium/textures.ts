@@ -238,3 +238,56 @@ export function skyMaterial(top: string, horizon: string, glow: string, stars: n
         gl_FragColor = vec4(c,1.0); }`,
   });
 }
+
+/**
+ * Hospitality glass between the tiers: tinted panes with mullions and a transom (colour map), and the lounges behind
+ * them (emissive map: ceiling lights, a warm glow and people standing at the glass). One tile = four 1.5 m panes.
+ */
+export function glassTextures(seed: number) {
+  const W = 512, H = 128, pane = W / 4;
+  const [c, g] = canvas(W, H), [e, ge] = canvas(W, H);
+  const r = seeded(seed);
+  const sky = g.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#6a7889'); sky.addColorStop(0.42, '#2a3644'); sky.addColorStop(1, '#151c25');
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  ge.fillStyle = '#000'; ge.fillRect(0, 0, W, H);
+  for (let k = 0; k < 4; k++) {
+    const x = k * pane;
+    if (r() < 0.12) continue; // an empty, dark lounge
+    const warm = 0.55 + r() * 0.45;
+    ge.fillStyle = `rgba(255,232,190,${0.95 * warm})`; ge.fillRect(x + 6, 12, pane - 12, 6);
+    const glow = ge.createLinearGradient(0, 18, 0, H);
+    glow.addColorStop(0, `rgba(255,200,130,${0.8 * warm})`); glow.addColorStop(0.6, `rgba(230,150,90,${0.55 * warm})`); glow.addColorStop(1, `rgba(150,96,58,${0.4 * warm})`);
+    ge.fillStyle = glow; ge.fillRect(x + 4, 17, pane - 8, H - 22);
+    const people = 2 + Math.floor(r() * 5);
+    for (let p = 0; p < people; p++) {
+      const px = x + 10 + r() * (pane - 28), ph = 30 + r() * 16, pw = 8 + r() * 5;
+      ge.fillStyle = 'rgba(22,15,10,0.9)';
+      ge.fillRect(px, H - 7 - ph, pw, ph);
+      ge.beginPath(); ge.arc(px + pw / 2, H - 12 - ph, 4.5, 0, Math.PI * 2); ge.fill();
+    }
+  }
+  for (const [ctx, col] of [[g, '#b4bcc6'], [ge, '#000000']] as const) {
+    ctx.fillStyle = col;
+    for (let k = 0; k <= 4; k++) ctx.fillRect(k * pane - 2, 0, 4, H);
+    ctx.fillRect(0, 0, W, 4); ctx.fillRect(0, H - 6, W, 6); ctx.fillRect(0, Math.round(H * 0.3), W, 2);
+  }
+  return [c, e] as const;
+}
+
+/** Concrete aisle steps with a yellow safety nosing along the front edge of each tread (v = 1). */
+export function aisleTexture() {
+  const [c, g] = canvas(8, 64);
+  g.fillStyle = '#8b8d91'; g.fillRect(0, 0, 8, 64);
+  g.fillStyle = '#d9ad2b'; g.fillRect(0, 0, 8, 7);
+  return c;
+}
+
+/** Floodlight spill on the underside of a canopy roof: bright at the front edge by the lights (v = 1), dim at the back. */
+export function roofSpillTexture() {
+  const [c, g] = canvas(4, 64);
+  const gr = g.createLinearGradient(0, 0, 0, 64);
+  gr.addColorStop(0, '#a7acb4'); gr.addColorStop(0.35, '#6c7078'); gr.addColorStop(1, '#25272b');
+  g.fillStyle = gr; g.fillRect(0, 0, 4, 64);
+  return c;
+}

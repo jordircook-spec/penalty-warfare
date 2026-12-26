@@ -7,6 +7,11 @@ export function isTouchDevice(): boolean {
   return (window.matchMedia?.('(pointer: coarse)').matches ?? false) || (navigator.maxTouchPoints > 0 && 'ontouchstart' in window && !window.matchMedia?.('(pointer: fine)').matches);
 }
 
+/** How to end an endless practice: both Esc and the pause button open the pause menu, which has Quit. */
+export function finishHint(): string {
+  return isTouchDevice() ? 'Pause to finish' : 'Esc to finish';
+}
+
 /**
  * Scale the DOM UI so the layout (designed for ≥ 960×540) fits small landscape screens.
  * Uses CSS `zoom` on #ui, so all screens, HUD and menus shrink together while staying crisp.

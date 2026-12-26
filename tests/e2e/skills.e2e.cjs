@@ -6,7 +6,7 @@ const { sleep, check, finish, launch, openGame } = require('./lib.cjs');
 function seed() {
   if (sessionStorage.getItem('pw-seeded')) return; // only once: reloads keep what the test did
   sessionStorage.setItem('pw-seeded', '1');
-  localStorage.setItem('penalty-warfare-seen-version', '1.3.0');
+  localStorage.setItem('penalty-warfare-seen-version', '1.4.0');
   localStorage.setItem('penalty-kings-save', JSON.stringify({
     v: 2,
     settings: { quality: 'low', pace: 'quick', replays: 'off', autoFullscreen: false },

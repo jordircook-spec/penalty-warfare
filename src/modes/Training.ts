@@ -10,6 +10,7 @@ import { award } from './progression';
 import { STYLES } from '../shooting/ShotModel';
 import { rand } from '../utils/math';
 import { Store } from '../core/Store';
+import { finishHint } from '../core/device';
 import { DRILL_DAILY, DRILL_SKILL, SKILL_INFO, drillLeft, practiseDrill, skillSnapshot, type SkillSnap } from './skills';
 import { gainsCard } from '../ui/profile';
 
@@ -39,7 +40,7 @@ export const DRILLS: Drill[] = [
     build: (d) => ({ title: 'Target Practice', stadium: 'grand', difficulty: d, role: 'shooter', kicks: 10, opponent: BASE_TEAMS[3], keeperEnabled: false, targets: corner, feedback: true, scoreText: (r) => [`${pts(r)} pts`, `Shot ${Math.min(r.length + 1, 10)}/10 · ${goals(r)} on target`] }),
     summary: (r) => [['Points', `${pts(r)} / 30`], ['On target', `${goals(r)}/10`], ['Avg accuracy', avgAcc(r)]] },
   { id: 'keeper', name: 'Goalkeeper Challenge', icon: 'GK', desc: 'Endless practice against a goalkeeper of your chosen personality and difficulty. Exit with Esc.',
-    build: (d, kp) => ({ title: 'Keeper Challenge', stadium: 'night', difficulty: d, role: 'shooter', kicks: Infinity, opponent: BASE_TEAMS[0], keeperPersonality: kp, feedback: true, replays: true, scoreText: (r) => [`${goals(r)}/${r.length}`, `vs ${kp} keeper · Esc to finish`] }),
+    build: (d, kp) => ({ title: 'Keeper Challenge', stadium: 'night', difficulty: d, role: 'shooter', kicks: Infinity, opponent: BASE_TEAMS[0], keeperPersonality: kp, feedback: true, replays: true, scoreText: (r) => [`${goals(r)}/${r.length}`, `vs ${kp} keeper · ${finishHint()}`] }),
     summary: (r) => [['Scored', `${goals(r)}/${r.length}`], ['Conversion', pct(goals(r), r.length)], ['Saved', String(r.filter((x) => x.outcome === 'saved').length)]] },
   { id: 'power', name: 'Power Training', icon: 'PW', desc: 'Eight shots. Only goals over 100 km/h count. Find the edge between pace and control.',
     build: (d) => ({ title: 'Power Training', stadium: 'grand', difficulty: d, role: 'shooter', kicks: 8, opponent: BASE_TEAMS[5], forcedStyle: 'power', feedback: true, scoreText: (r) => [`${r.filter((x) => x.outcome === 'goal' && x.speedKmh >= 100).length} ✓`, `Top speed ${Math.max(0, ...r.map((x) => x.speedKmh))} km/h · Shot ${Math.min(r.length + 1, 8)}/8`] }),
@@ -57,7 +58,7 @@ export const DRILLS: Drill[] = [
     build: (d) => ({ title: 'Timed Shooting', stadium: 'night', difficulty: d, role: 'shooter', kicks: Infinity, timeLimit: 60, opponent: BASE_TEAMS[1], feedback: false, scoreText: (r) => [`${goals(r)}`, `goals from ${r.length} shots`] }),
     summary: (r) => [['Goals', String(goals(r))], ['Shots', String(r.length)], ['Conversion', pct(goals(r), r.length)]] },
   { id: 'gk', name: 'Keeper Practice', icon: '✋', desc: 'Swap roles: face endless penalties from AI takers. Read the run-up and time your dive.',
-    build: (d) => ({ title: 'Keeper Practice', stadium: 'grand', difficulty: d, role: 'keeper', kicks: Infinity, opponent: BASE_TEAMS[4], replays: true, scoreText: (r) => [`${r.filter((x) => x.outcome !== 'goal').length}/${r.length}`, 'stopped · Esc to finish'] }),
+    build: (d) => ({ title: 'Keeper Practice', stadium: 'grand', difficulty: d, role: 'keeper', kicks: Infinity, opponent: BASE_TEAMS[4], replays: true, scoreText: (r) => [`${r.filter((x) => x.outcome !== 'goal').length}/${r.length}`, `stopped · ${finishHint()}`] }),
     summary: (r) => [['Stopped', `${r.filter((x) => x.outcome !== 'goal').length}/${r.length}`], ['Saves', String(r.filter((x) => x.outcome === 'saved').length)], ['Catches', String(r.filter((x) => x.caught).length)]] },
 ];
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '—');

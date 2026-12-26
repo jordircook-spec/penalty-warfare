@@ -53,7 +53,7 @@ Guides:
 - **[APP_STORE_GUIDE.md](APP_STORE_GUIDE.md)**: the full step-by-step. It covers accounts, the two products, RevenueCat, AdMob, privacy, testing purchases, building without a Mac (with costs), TestFlight, review and expected earnings.
 - **[RELEASE_AUDIT.md](RELEASE_AUDIT.md)**: what is finished, what is missing and what comes next.
 - **`store/`**: App Store screenshots, a draft listing and a privacy policy template.
-- **`promo/`**: a 30-second trailer (vertical and horizontal) and eight images for social media, made from real footage of the game. `tools/promo/` has the scripts that made them and the App Store screenshots.
+- **`promo/`**: a 30-second trailer (vertical and horizontal) and ten images for social media, made from real footage of the game. `tools/promo/` has the scripts that made them and the App Store screenshots.
 
 ## Season Pass
 
@@ -86,6 +86,7 @@ Guides:
 | In goal: move | **A** / **D** (up to 1.2 m either side of the centre) | Left stick |
 | In goal: dive | **←** / **→** (hold **W** for high, **S** for low), **↑** jump, **↓** get down, numpad 1–9, or **click**: the screen stands for your goal, so a click low on the right dives low to your right | Right stick (up jumps) |
 | In goal: stand tall and react | **Space** (or numpad 5): stay big and go for anything you can reach once the ball is struck | A |
+| Change camera (while you aim, or wait in goal) | **V**, or the camera button at the top right | Left stick press |
 | Skip a cut-scene or replay | **R**, Enter or click | Back |
 | Pause | **Esc** | Start |
 | Menus | Arrow keys to move, **Enter** to select (with nothing selected, Enter presses the screen's main button), **Esc** / Backspace to go back | D-pad or stick, A, B |
@@ -121,15 +122,15 @@ Progress is saved in `localStorage`.
 ## Goalkeeping (version 1.2)
 
 - **Every keeper is a person you can study.** Each of the 37 national keepers has an age and seven attributes: Reaction, Reflexes, Anticipation, Diving, Positioning, Composure and Experience. Young keepers are quick but jumpy; veterans read you better, keep calm and learn faster, but are a touch slower. The overall rating is the average of the seven.
-- **Four keeper types**: the *Gambler* (aggressive: guesses early and dives big), the *Technician* (stays set and remembers your habits), the *Shot-stopper* (waits, then reacts at speed) and the *Wildcard* (baits you with his position). Each card says how he plays and how to beat him.
+- **Four keeper types**: the *Gambler* (aggressive: guesses early and dives big), the *Technician* (stays set and remembers your habits), the *Shot-stopper* (waits, then reacts at speed) and the *Wildcard* (baits you with their position). Each card says how they play and how to beat them.
 - **Where you see them**: the opponent card in Quick Play, the goalkeeper's introduction on the walk-up, the player card at the bottom of the screen and the Keeper's File while you aim.
 - **What the attributes do**: they drive the real keeper AI. Reaction and Reflexes set how soon and how accurately he reacts after the strike; Anticipation how often he commits early; Diving his reach and speed; Positioning whether he starts off-centre; Composure how much pressure and your glances get to him; Experience how much he learns from your past penalties.
 - **Fair keepers.** No keeper ever sees where you aimed. Before the strike they can only guess from public cues (your run-up, your history, your glance); after it, they react to the ball they can see, after their reaction time.
-- **You in goal** (the other team's kicks in every shootout, Career keeper duels and Keeper Practice): move along your line, then dive, jump or get down, or stand tall and react. A dive in the last instant before the strike is a *Timed dive* and is a little more explosive. Go much earlier and it is an *Early guess*; go so early that the taker sees you, and he will put it the other way (*Too early: he saw you go*). Standing tall keeps you big and lets your keeper go, after a human reaction time, for anything he can still reach. AI takers notice when you stand off-centre and aim for the bigger side.
+- **You in goal** (the other team's kicks in every shootout, Career keeper duels and Keeper Practice): move along your line, then dive, jump or get down, or stand tall and react. A dive in the last instant before the strike is a *Timed dive* and is a little more explosive. Go much earlier and it is an *Early guess*; go so early that the taker sees you, and the ball goes the other way (*Too early: the taker saw you go*). Standing tall keeps you big and lets your keeper go, after a human reaction time, for anything he can still reach. AI takers notice when you stand off-centre and aim for the bigger side.
 
 ## Version 1.3: main menu, player progression and new looks
 
-- **A new main menu.** Your own player stands in the middle of a lit stage. Tap him to celebrate, or drag to turn him. Around him are live tiles for the season, missions, the cup, career and the other modes, each showing real numbers from your save. Every tile opens a real screen.
+- **A new main menu.** Your own player stands in the middle of a lit stage. Tap your player to celebrate, or drag to turn them. Around them are live tiles for the season, missions, the cup, career and the other modes, each showing real numbers from your save. Every tile opens a real screen.
 - **Skill points.**
   - Every level brings 4 points to spend in **My Player → Skills** on six skills: Finishing, Placement, Power, Timing, Composure and Goalkeeping.
   - Each skill changes the match itself (for example, Timing widens the Perfect window to as much as 0.08 s).
@@ -153,9 +154,32 @@ Progress is saved in `localStorage`.
   - per-player skin shine, and sweat as a match goes on.
 - **Fair 2-player.** Local pass-and-play matches leave skills and traits out, so both players are equal.
 
+## Version 1.4: new menu look, daily crate, cameras, your own squad and a stadium upgrade
+
+- **New menu look.** The menus are dark and gold, with a tab bar along the bottom: **Home**, **Records** (your personal bests; the game has no online leaderboards, so it never pretends to), **Customise**, **Store** and **More**. On tab pages the tab bar replaces the Back button (Escape and a controller's B still go back).
+- **Daily supply crate.**
+  - One free crate a day from the hub: no purchase and no ad needed.
+  - Every crate pays coins plus one bonus (XP, Season XP, a 30-minute double Season XP boost, or a coin jackpot). Open one 7 days in a row for a gold crate that pays all three.
+  - The odds are on the crate before you open it. Rewards are never skill points.
+  - Crates are **never sold**. Paid random boxes need odds disclosure and are banned in some countries, so the game keeps them free.
+- **Camera angles.**
+  - Taking a penalty: **Broadcast** (the TV angle from far behind the spot), **Player** (over your shoulder), **Low** (down by the ball) and **High** (from the stand).
+  - In goal: **Behind** (over your head), **Eye level** (what a keeper sees) and **Behind the net**.
+  - Pick defaults in **Settings → Gameplay → Cameras**, or switch mid-match with the camera button at the top right, **V**, or the left stick press. The button shows only while you aim or wait in goal, and hides the moment the ball is struck.
+- **Your own squad** (**More → My team**, or **Locker Room → Squad**).
+  - Playing for your own club, you can name your four teammates and your keeper, give them shirt numbers (no two alike) and looks, and set the order your five take penalties in.
+  - Ratings don't change: teammates keep the club rating, which grows with your level.
+  - Playing for a nation, its own squad takes the field, and only the order can be changed.
+- **Stadium upgrade** (inspired by reference photos, not copied from any real ground):
+  - glass-fronted hospitality boxes between the tiers, lit from inside;
+  - aisle stairs through every tier, splitting the seats into blocks;
+  - white canopy roofs with steel ribs and a catwalk under the floodlight ring;
+  - orange seats at the Grand Arena.
+- **Smaller touches.** Teammates never wear your shirt number, the chosen Locker Room tab scrolls into view, the keeper's file and tips no longer assume anyone's gender, and the practice modes tell touch players to tap pause to finish (they used to say Esc on every device).
+
 ## Browser tests
 
-`tests/e2e/` holds tests that play the real game in Chromium: goalkeeping with keyboard, mouse, controller and touch (portrait and landscape), the keeper cards, the main menu hub (tiles against the save, framing on iPhone and desktop, tap and drag on your player, Reduce Motion), skills, traits, drills and card glow-ups (`skills.e2e.cjs`), the detailed players and hairstyles (`character.e2e.cjs`), and a regression run over first launch, Quick Play, free kicks, keeper challenges, 2 players and portrait shooting. Playwright is not a dependency of the game, so install it once:
+`tests/e2e/` holds tests that play the real game in Chromium: goalkeeping with keyboard, mouse, controller and touch (portrait and landscape), the keeper cards, the main menu hub (tiles against the save, framing on iPhone and desktop, tap and drag on your player, Reduce Motion), skills, traits, drills and card glow-ups (`skills.e2e.cjs`), the detailed players and hairstyles (`character.e2e.cjs`), every penalty camera in portrait and landscape (`camera.e2e.cjs`), your own squad from the Locker Room to the penalty spot (`squad.e2e.cjs`), and a regression run over first launch, Quick Play, free kicks, keeper challenges, 2 players and portrait shooting. Playwright is not a dependency of the game, so install it once:
 
 ```bash
 npm i --no-save playwright && npx playwright install chromium
@@ -165,6 +189,8 @@ node tests/e2e/regression.e2e.cjs
 node tests/e2e/menu.e2e.cjs
 node tests/e2e/skills.e2e.cjs
 node tests/e2e/character.e2e.cjs
+node tests/e2e/camera.e2e.cjs
+node tests/e2e/squad.e2e.cjs
 ```
 
 They use software WebGL by default, so they run anywhere (slowly: 1–2 frames a second on a machine without a graphics card). Set `E2E_GPU=1` to use the real GPU, `E2E_HEADED=1` to watch, `E2E_URL` for another address and `E2E_ONLY=desktop,touch` to run part of a file.

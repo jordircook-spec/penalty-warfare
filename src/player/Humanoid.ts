@@ -267,7 +267,7 @@ export class Humanoid {
       let moved = false;
       for (let i = 0; i < 3; i++) {
         const d = want[i] - ex.now[i];
-        if (Math.abs(d) > 0.002) { ex.now[i] += d * k; moved = true; }
+        if (Math.abs(d) > 0.002) { ex.now[i] += d * k; moved = true; } else if (d !== 0) { ex.now[i] = want[i]; moved = true; } // settle exactly, not 0.002 short
       }
       if (moved) for (const [m, idx] of ex.meshes) for (let i = 0; i < 3; i++) if (idx[i] >= 0) m.morphTargetInfluences![idx[i]] = ex.now[i];
     }

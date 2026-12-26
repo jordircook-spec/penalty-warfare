@@ -2,17 +2,16 @@ import { h } from './dom';
 import { Store } from '../core/Store';
 import { Audio } from '../audio/AudioEngine';
 
-export const VERSION = '1.3.0';
+export const VERSION = '1.4.0';
 const SEEN_KEY = 'penalty-warfare-seen-version';
 
 const NOTES: [string, string][] = [
-  ['A brand-new main menu', 'Your player stands centre stage: tap him to celebrate, drag to turn him. Live tiles show your season, missions, cup and career at a glance.'],
-  ['Skill points', 'Every level now brings 4 skill points. Spend them in My Player on Finishing, Placement, Power, Timing, Composure or Goalkeeping: each one changes how you shoot or save. The levels you had already reached have been turned into points.'],
-  ['Practice makes perfect', 'Goals, saves and Perfect timings build the skill you used, and every Training drill now builds its own skill (up to 300 practice a day).'],
-  ['Traits', 'Unlock nine traits as you level up and climb the ranks, from Metronome to Mind Games. Equip two at a time.'],
-  ['Card glow-ups', 'Bronze, Silver, Gold and Elite cards each have their own finish. When your rating rises the card glows up, and My Player charts your rating over time.'],
-  ['New looks', 'Five new hairstyles: Fade, Cornrows, Box braids, Dreadlocks and a Man bun. Hands now make fists, point and spread in goal, kits have their own collars and cuffs, keepers pick up grass stains when they dive, and players work up a sweat.'],
-  ['Fair 2-player', 'Local 2-player matches leave skills and traits out, so both players are on equal terms.'],
+  ['A fresh look', 'The menus are dark and gold now, with a tab bar for Home, Records, Customise, Store and More. Your player still stands centre stage: tap to celebrate, drag to turn.'],
+  ['Daily supply crate', 'Open a free crate every day for coins, XP and Season XP. Come back 7 days in a row for a gold crate. The odds are shown before you open it, and crates are never sold.'],
+  ['Camera angles', 'Shoot from Broadcast, Player, Low or High, and keep goal from Behind, Eye level or Behind the net. Switch mid-match with the camera button at the top right (V on a keyboard), or pick a default in Settings.'],
+  ['Your own squad', 'Playing for your own club? Name your teammates and keeper, give them numbers and looks, and set your penalty order in More → My team.'],
+  ['Stadium upgrade', 'Glass-fronted boxes between the tiers, stairs through every stand, a canopy roof with a ring of floodlights, and orange seats at the Grand Arena.'],
+  ['Smaller touches', 'Tab pages lose the extra Back button (Escape and a controller still go back), the camera button gets out of the way the moment you strike, teammates never wear your shirt number, and practice on a phone says to tap pause to finish (it used to say Esc).'],
 ];
 
 /** Show the "What's new" card once per version to returning players (never on a first launch). */

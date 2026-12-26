@@ -6,6 +6,8 @@ const [CAP, OUT] = process.argv.slice(2);
 const meta = (o, c) => JSON.parse(fs.readFileSync(path.join(CAP, o, c, 'meta.json'), 'utf8'));
 const frame = (o, c, i) => `file://${path.join(CAP, o, c, String(i).padStart(5, '0') + '.png')}`;
 const mark = (o, c, m, d = 0) => frame(o, c, meta(o, c).marks[m] + d);
+// the save frame: frames after the replay's mark, where the glove meets the ball (pick it by eye from each capture)
+const SAVE_D = process.env.SAVE_D !== undefined ? +process.env.SAVE_D : 14;
 const md = (s) => s.replace(/\*(.+?)\*/g, '<em>$1</em>');
 const FINE = 'Free to play · Ads and optional in-app purchases · All players, clubs and brands are fictional';
 const head = (extra) => `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}
@@ -99,6 +101,27 @@ body{width:1080px;height:1080px}
   <div class="card"></div>
   <div class="foot"><div class="pill">${CTA}</div><div class="fine">${FINE}</div></div></body></html>`; };
 
+// a wide image: four real screens in a row, each labelled (the four shooting cameras), headline above
+const row4 = (cells, kicker, lines, sub) => head(`
+body{width:1920px;height:1080px}
+.top{position:absolute;left:110px;top:70px}
+.top .kick{font-size:28px;margin:16px 0 10px 4px}
+.top .h{font-size:104px}
+.logo{position:absolute;right:80px;top:62px}
+.cells{position:absolute;left:110px;right:110px;top:330px;display:flex;justify-content:space-between}
+.cell{position:relative;width:390px;height:520px;border-radius:26px;overflow:hidden;background:#0b1630;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 2px rgba(255,255,255,.12)}
+.cell .img{position:absolute;inset:0;background-size:cover;background-position:50% 40%}
+.cell .lab{position:absolute;left:0;right:0;bottom:0;padding:60px 10px 18px;text-align:center;font-family:var(--display);font-weight:800;font-size:38px;letter-spacing:.08em;text-transform:uppercase;background:linear-gradient(180deg,rgba(4,9,22,0),rgba(4,9,22,.92))}
+.sub{position:absolute;left:110px;top:880px;font-size:30px;font-weight:600;color:#c9d4ea}
+.foot{position:absolute;left:110px;right:110px;bottom:52px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.foot .pill{font-size:34px;padding:10px 28px 8px}
+.foot .fine{font-size:19px;max-width:620px;text-align:right}`) +
+  `<div class="brandbg"></div><div class="logo">${logoMark(110, 'r4')}</div>
+  <div class="top"><div class="bar"></div><div class="kick">${kicker}</div><div class="h">${lines.map((l) => `<div>${md(l)}</div>`).join('')}</div></div>
+  <div class="cells">${cells.map(([src, label]) => `<div class="cell"><div class="img" style="background-image:url('${src}')"></div><div class="lab">${label}</div></div>`).join('')}</div>
+  <div class="sub">${sub}</div>
+  <div class="foot"><div class="pill">${CTA}</div><div class="fine">${FINE}</div></div></body></html>`;
+
 // a wide banner: the logo on the left, three real screens on the right
 const wide = (srcs) => head(`
 body{width:1920px;height:1080px}
@@ -115,15 +138,17 @@ body{width:1920px;height:1080px}
   </body></html>`;
 
 const JOBS = () => [
-  ['story-score', 1080, 1920, story(mark('portrait', 'pen', 'goal'), 'PENALTIES', ['PICK YOUR', '*SPOT.*'])],
-  ['story-save', 1080, 1920, story(mark('portrait', 'save_replay', 'save_replay', 14), 'GOALKEEPING', ['THEN *SAVE*', 'THEIRS.'])],
+  ['story-score', 1080, 1920, story(mark('portrait', 'pen', 'runup'), 'PENALTIES', ['PICK YOUR', '*SPOT.*'])],
+  ['story-save', 1080, 1920, story(mark('portrait', 'save_replay', 'save_replay', SAVE_D), 'GOALKEEPING', ['THEN *SAVE*', 'THEIRS.'])],
+  ['story-crate', 1080, 1920, story(mark('portrait', 'crate', 'crate_open'), 'DAILY CRATE', ['A FREE CRATE', '*EVERY DAY.*'])],
   ['story-build', 1080, 1920, story(mark('portrait', 'creator', 'hair_Dreadlocks', -2), 'PLAYER CREATOR', ['BUILD *YOUR*', 'PLAYER.'])],
-  ['square-save', 1080, 1080, square(mark('portrait', 'save_replay', 'save_replay', 14), 0, 0, 1, 'GOALKEEPING', ['THEN *SAVE*', 'THEIRS.'], 'bl', { portTop: +process.env.SQ_SAVE_TOP || 640 })],
+  ['square-save', 1080, 1080, square(mark('portrait', 'save_replay', 'save_replay', SAVE_D), 0, 0, 1, 'GOALKEEPING', ['THEN *SAVE*', 'THEIRS.'], 'bl', { portTop: +process.env.SQ_SAVE_TOP || 640 })],
   ['square-free-kick', 1080, 1080, square(mark('landscape', 'fk', 'fk_wall'), +process.env.SQ_FK_X || 0.43, 0.5, 1, 'FREE KICKS', ['CURL IT OVER', '*THE WALL.*'], 'bl', { logoLeft: true })],
   ['square-glow-up', 1080, 1080, cardHero(mark('landscape', 'glow', 'card_gold'), JSON.parse(process.env.CARD_CROP || '{"x":62,"y":268,"w":1110,"h":584}'), 'SKILLS & CARDS', ['TRAIN. LEVEL UP.', '*GLOW UP.*'])],
   ['feed-hairstyles', 1080, 1350, hair(['Cornrows', 'Dreadlocks', 'Boxbraids', 'Fade'].map((k, i) => [mark('portrait', 'creator', 'hair_' + k, -2), ['Cornrows', 'Dreadlocks', 'Box braids', 'Fade'][i]]),
     JSON.parse(process.env.HAIR_CROP || '{"x":290,"y":200,"w":500,"h":500}'))],
-  ['wide-launch', 1920, 1080, wide([mark('portrait', 'hub', 'hub'), mark('portrait', 'pen', 'goal'), mark('portrait', 'save_replay', 'save_replay', 14)])],
+  ['wide-cameras', 1920, 1080, row4(['broadcast', 'player', 'low', 'high'].map((v) => [mark('portrait', 'cams', 'cam_' + v), v]), 'CAMERA ANGLES', ['PICK YOUR *ANGLE.*'], 'Four cameras to shoot from, three more in goal. Switch any time while you aim.')],
+  ['wide-launch', 1920, 1080, wide([mark('portrait', 'hub', 'hub'), mark('portrait', 'pen', 'runup'), mark('portrait', 'save_replay', 'save_replay', SAVE_D)])],
 ];
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
