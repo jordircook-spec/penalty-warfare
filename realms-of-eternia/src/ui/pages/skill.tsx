@@ -1,6 +1,6 @@
 /** A skill's own page: its level, its mastery pool, and a card for everything it lets you do. */
 import { useMemo, useState } from 'preact/hooks'
-import { ACTIVITIES, BY_SKILL, CROPS, PLOTS } from '../../data/activities'
+import { ACTIVITIES, ACTIVITY, BY_SKILL, CROPS, PLOTS } from '../../data/activities'
 import { ITEMS } from '../../data/items'
 import { OPENABLES } from '../../data/loot'
 import { PRAYERS } from '../../data/magic'
@@ -96,6 +96,16 @@ function Milestones({ k }: { k: SkillId }) {
   return <Sheet title={`${SKILL[k].name} milestones`} icon={`skills/${k}`}><div class="miles">{list.map((x, i) => <div key={i} class={lv >= x.level ? 'got' : ''}><b>{x.level}</b><Art k={x.icon} s={30} /><span>{x.text}</span></div>)}<div class={lv >= 99 ? 'got' : ''}><b>99</b><Art k={`capes/${k}`} s={30} /><span>{SKILL[k].name} cape: {SKILL[k].cape.text}</span></div></div></Sheet>
 }
 
+/** how long at this rate, for the skill being trained */
+function Pace({ id }: { id: SkillId }) {
+  const g = app.g, t = g.s.task
+  if (t?.kind !== 'skill' || ACTIVITY[t.id]?.skill !== id) return null
+  const rate = g.rateNow().xpHour, xp = g.s.xp[id], p = progress(xp), lv = g.level(id)
+  if (!(rate > 0)) return null
+  const at = (l: number) => dur(((xpFor(l) - xp) / rate) * 3_600_000)
+  const next = (BY_SKILL[id] ?? []).filter((a) => a.level > lv).sort((a, b) => a.level - b.level)[0]
+  return <p class="pace"><span><b>{fmt(rate)}</b> XP an hour</span>{p.level < 120 && <span>Level {p.level + 1} in <b>{at(p.level + 1)}</b></span>}{next && next.level > p.level + 1 && <span>{next.name} in <b>{at(next.level)}</b></span>}</p>
+}
 export function SkillPage({ id }: { id: SkillId }) {
   const def = SKILL[id]
   if (!def) { queueMicrotask(() => go('skills')); return null }
@@ -103,7 +113,7 @@ export function SkillPage({ id }: { id: SkillId }) {
   return (
     <div class="skillpage" style={{ '--c': def.colour }}>
       <Head region={SCENE[id]!} icon={`skills/${id}`} title={def.name} sub={def.desc} right={<div class="lvl"><b>{p.level}</b><span>/99</span></div>}>
-        <div class="xprow"><Bar pct={p.pct} cls="xp tall" label="Experience">{p.level >= 120 ? full(g.s.xp[id]) : `${full(p.into)} / ${full(p.need)} XP to level ${p.level + 1}`}</Bar></div>
+        <div class="xprow"><Bar pct={p.pct} cls="xp tall" label="Experience">{p.level >= 120 ? full(g.s.xp[id]) : `${full(p.into)} / ${full(p.need)} XP to level ${p.level + 1}`}</Bar><Pace id={id} /></div>
       </Head>
       <div class="tools">
         {def.mastery && <button type="button" class="pool" onClick={() => open(() => <PoolSheet k={id} />)}><Icon n="star" s={16} /><span>Mastery pool</span><Bar pct={g.poolPct(id)} cls="star" label="Mastery pool" /><b>{pct(g.poolPct(id))}</b></button>}

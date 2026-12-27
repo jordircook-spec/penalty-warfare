@@ -1,4 +1,4 @@
-import type { VNode } from 'preact'
+import { Component, type ComponentChildren, type VNode } from 'preact'
 import { useState } from 'preact/hooks'
 import { ACTIVITY } from '../data/activities'
 import { MONSTER } from '../data/monsters'
@@ -121,6 +121,13 @@ function Top() {
     </div>
   )
 }
+/** one page failing must not take the game with it: the clock, the save and the other pages carry on */
+class Safe extends Component<{ children: ComponentChildren }, { bad: boolean }> {
+  state = { bad: false }
+  static getDerivedStateFromError() { return { bad: true } }
+  componentDidCatch(e: unknown) { console.error(e) }
+  render() { return this.state.bad ? <div class="block"><Art k="items/ancient_cog" s={84} /><h1>This page has jammed</h1><p>Your save is fine and your hero is still at work. Try another page, or load this one again.</p><Btn kind="gold" onClick={() => this.setState({ bad: false })}>Try again</Btn></div> : this.props.children }
+}
 function Toasts() {
   return <div class="toasts" aria-live="polite">{app.toasts.map((t) => <div key={t.tone === 'bad' ? `${t.id}.${t.n ?? 1}` : t.id} data-n={t.n ?? 1} class={`toast ${t.tone} ${t.big ? 'big' : ''} ${t.rarity ? rar(t.rarity) : ''}`} onClick={() => { app.toasts = app.toasts.filter((x) => x !== t); bump() }}>{t.icon && <Art k={t.icon} s={t.big ? 60 : 34} />}<span><b>{t.text}</b>{t.sub && <small>{t.sub}</small>}</span></div>)}</div>
 }
@@ -137,7 +144,7 @@ export function App() {
       <Side />
       <div class="stage">
         <Top />
-        <main id="main" key="main">{page()}</main>
+        <main id="main" key="main"><Safe key={`${app.page}/${app.arg}`}>{page()}</Safe></main>
         <Now />
         <nav class="bottom" aria-label="Main">
           {NAV.filter((n) => BOTTOM.includes(n.id)).map((n) => <button type="button" key={n.id} class={app.page === n.id || (n.id === 'skills' && app.page === 'skill') ? 'on' : ''} onClick={() => go(n.id)}><Art k={n.icon} s={32} /><span>{n.name}</span></button>)}
