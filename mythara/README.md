@@ -38,7 +38,7 @@ The video files: [PC](promo/mythara-trailer-pc.mp4) and [iPhone and Android](pro
   <img src="docs/readme/legends.jpg" width="100%" alt="The 25 weapons, one for each skill at level 200">
 
 - **Mastery beyond the skill.** All 444 activities have their own mastery to 99, and each skill has a pool of it to spend or to keep for its bonuses.
-- **Rare drops, logged.** 548 things to find, a boss log, relic sets, a bestiary and 26 pets. The odds are always shown.
+- **Rare drops, logged.** 599 things to find: 548 in the item log, 26 capes and the 25 weapons above. There is also a boss log, relic sets, a bestiary and 26 pets. The odds are always shown.
 - **Real fights.** 73 creatures and 15 bosses with moves to learn, melee, ranged and magic, 38 spells, 15 prayers, and food you cooked yourself.
 - **A world to open.** 15 regions, 45 hidden places, 35 quests, 9 dungeons and an endless stair.
 - **Mend the sky.** Stars fall while your hero works. Put them back, one at a time, and finish twelve constellations. Each one is a lasting bonus.
