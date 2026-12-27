@@ -154,7 +154,7 @@ shot(19.5, 24, ['hearthmere'], (t) => {
   if (after) { burst(FIELD, t - hitAt, 170, [1, .85, .5], { v: 6, size: .06, life: 2, up: .15 }); film.dots([[...add(FIELD, [0, .12, 0]), .8, 1, .8, .45, .5 + b], [...add(FIELD, [0, .1, 0]), .16, 1, 1, .9, 2.4]]); const r = (t - hitAt) * 7, ring = []; if (r < 9) for (let i = 0; i < 120; i++) ring.push([FIELD[0] + Math.cos(i / 19.1) * r, FIELD[1] + .1, FIELD[2] + Math.sin(i / 19.1) * r * .8, .14, 1, .85, .5, .6 * (1 - r / 9)]); film.dots(ring) }
   drift(t, 80, 'dust', GOLD, { from: 1.5, a: after ? .9 : .3 }); return { bloom: .5, vig: .95, ab: .004 + b * .025, flash: [1, .95, .85, after ? clamp(hit(t, hitAt, .35)) * .95 : 0], fade: ramp(t, 0, .4) }
 })
-say(19.9, 21.5, 'This morning, a piece of it', { y: phone ? .2 : .2, px: phone ? 66 : 62 })
+say(19.9, 21.5, 'Last night, a piece of it', { y: phone ? .2 : .2, px: phone ? 66 : 62 })
 say(22.3, 23.8, 'landed in your barley.', { y: phone ? .2 : .2, px: phone ? 78 : 80, cls: 'gold' })
 
 // II. what you do about it
