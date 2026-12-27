@@ -4,6 +4,8 @@
 
 Small pictures share sheets of 64, grouped so that a page only needs one or two. Large ones stay on their own and load when seen.
 """
+import hashlib
+import io
 import json, math, os, re, sys
 from PIL import Image
 
@@ -42,7 +44,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     small = sorted((k for k in keys if k.split('/')[0] in SHEETED), key=shelf)
     big = sorted(k for k in keys if k.split('/')[0] not in SHEETED)
-    man = {'v': 1, 'grid': GRID, 'at': {}, 'big': {}}
+    man = {'grid': GRID, 'sheets': [], 'at': {}, 'big': {}}
     made = set()
     per = GRID * GRID
     for n in range(math.ceil(len(small) / per)):
@@ -57,8 +59,13 @@ def main():
                 im.alpha_composite(b, (TILE // 2 - 40, TILE // 2 - 34))
             sheet.paste(im, ((i % GRID) * TILE, (i // GRID) * TILE))
             man['at'][k] = n * per + i
-        name = f'sheet-{n}.webp'
-        sheet.save(os.path.join(OUT, name), quality=84, method=6, alpha_quality=90)
+        buf = io.BytesIO()
+        sheet.save(buf, 'WEBP', quality=84, method=6, alpha_quality=90)
+        # named after its contents, so a browser never pairs an old sheet with new positions
+        name = f'sheet-{n}-{hashlib.md5(buf.getvalue()).hexdigest()[:8]}.webp'
+        with open(os.path.join(OUT, name), 'wb') as f:
+            f.write(buf.getvalue())
+        man['sheets'].append(name)
         made.add(name)
     for k in big:
         im = Image.open(os.path.join(CACHE, k + '.png'))

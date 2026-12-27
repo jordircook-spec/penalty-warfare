@@ -22,7 +22,7 @@ export const Art = memo(function Art({ k, s = 48, cls = '', alt }: { k: string; 
   const label = alt ? { role: 'img' as const, 'aria-label': alt } : { 'aria-hidden': true as const }
   if (at !== undefined) {
     const i = at % (GRID * GRID), x = i % GRID, y = Math.floor(i / GRID)
-    return <i {...label} class={`art ${cls}`} style={{ width: size, height: size, backgroundImage: `url(art/sheet-${Math.floor(at / (GRID * GRID))}.webp)`, backgroundSize: `${GRID * 100}%`, backgroundPosition: `${(x / (GRID - 1)) * 100}% ${(y / (GRID - 1)) * 100}%` }} />
+    return <i {...label} class={`art ${cls}`} style={{ width: size, height: size, backgroundImage: `url(art/${art.sheets[Math.floor(at / (GRID * GRID))]})`, backgroundSize: `${GRID * 100}%`, backgroundPosition: `${(x / (GRID - 1)) * 100}% ${(y / (GRID - 1)) * 100}%` }} />
   }
   if (BIG[k]) return <img class={`art ${cls}`} src={`art/${k}.webp`} alt={alt ?? ''} loading="lazy" decoding="async" style={{ width: size, height: size }} draggable={false} />
   return <i {...label} class={`art blank ${cls}`} style={{ width: size, height: size }} />
