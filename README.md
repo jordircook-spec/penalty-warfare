@@ -29,6 +29,8 @@ Free to play, with ads between matches and never during a penalty. Optional purc
 
 All players, clubs, sponsors, stadiums and badges are fictional and original. Nations appear with their flags only: no official crests, clubs or real players.
 
+**Not open source.** You're welcome to look around, but the game, its code and its art may not be copied, re-uploaded or sold. See [LICENSE](LICENSE).
+
 Trailers: [vertical](promo/trailer/penalty-warfare-trailer-vertical-1080x1920.mp4) and [horizontal](promo/trailer/penalty-warfare-trailer-horizontal-1920x1080.mp4) (video files). Store text and screenshots are in [`store/`](store/), adverts in [`promo/`](promo/).
 
 ---
