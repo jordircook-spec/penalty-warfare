@@ -1,7 +1,41 @@
-# PENALTY WARFARE
+# Penalty Warfare
 
-A 3D football penalty-shootout game for the browser, built with **Three.js + TypeScript + Vite**.
-All teams, players, sponsors, stadiums and badges are fictional and original.
+**Step up to the spot for your nation.** A 3D penalty shootout game where every kick and every save is yours.
+
+*Coming soon to iPhone.*
+
+<p>
+  <img src="docs/readme/1-score.jpg" width="31%" alt="Scoring a penalty">
+  <img src="docs/readme/2-save-it.jpg" width="31%" alt="Saving a penalty in goal">
+  <img src="docs/readme/3-main-menu.jpg" width="31%" alt="The main menu">
+</p>
+<p>
+  <img src="docs/readme/4-camera-angles.jpg" width="31%" alt="Camera angles">
+  <img src="docs/readme/7-player-creator.jpg" width="31%" alt="The player creator">
+  <img src="docs/readme/10-season-pass.jpg" width="31%" alt="The Season Pass">
+</p>
+
+## The game
+
+- **Take the kick.** Aim, charge, release in the green zone, then time your strike as the boot meets the ball. Five shot types, from Driven to the Panenka, with curl, glances to bluff the keeper, and a crowd that hushes as you step up.
+- **Keep goal.** Read the taker and dive low, high, left or right, or stand tall and react. Keepers remember your habits from match to match.
+- **37 nations, or your own club.** Quick Play, a 16-team Tournament, a 12-event Career from unknown to legend, Free Kicks, two-player pass-and-play on one phone, eight training drills, a tutorial and 20 missions.
+- **Create your player.** Face shape, 13 haircuts, facial hair, skin tone, height and build, plus kits, boots, gloves, your shirt number and your own badge. Name your teammates and set the penalty order.
+- **Level up.** Skill points for six skills, nine traits to unlock, and a player card that glows up from Bronze to Elite. Skill points are earned by playing, never sold.
+- **A new season every month.** 30 tiers of free rewards, plus an optional Premium track that shows every reward before you buy. A free supply crate every day, with the odds shown; crates are never sold.
+- **Play your way.** Portrait or landscape, four cameras for taking penalties and three in goal, a left-handed layout, colour-blind friendly markers and reduced motion.
+
+Free to play, with ads between matches and never during a penalty. Optional purchases: Remove Ads (one-time) and the Premium Season Pass (bought per season, never renews by itself).
+
+All players, clubs, sponsors, stadiums and badges are fictional and original. Nations appear with their flags only: no official crests, clubs or real players.
+
+Trailers: [vertical](promo/trailer/penalty-warfare-trailer-vertical-1080x1920.mp4) and [horizontal](promo/trailer/penalty-warfare-trailer-horizontal-1920x1080.mp4) (video files). Store text and screenshots are in [`store/`](store/), adverts in [`promo/`](promo/).
+
+---
+
+## How it's built
+
+TypeScript, HTML and CSS, with **Three.js** for the 3D and **Vite** to build it. The iPhone app wraps the same game with **Capacitor** (the `ios/` folder), and **Codemagic** builds it in the cloud from this repository (`codemagic.yaml`). Releasing it from a phone, step by step: [`APP_STORE_GUIDE.md`](APP_STORE_GUIDE.md).
 
 ## Run it
 
