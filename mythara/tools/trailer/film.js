@@ -285,12 +285,12 @@ say(67.5, 68.7, 'is not the end.', { y: phone ? .62 : .78, px: phone ? 92 : 88 }
 const ARMS = facts.legends.map((x) => `arms/${x.id}`)
 shot(71, 75, ARMS, (t) => {
   const u = t / 4, go = out(ramp(t, 0, 1.2))
-  studio({ z: lerp(9.4, 7.2, soft(u)), y: lerp(1.9, .55, soft(u)), pitch: lerp(-.2, -.06, soft(u)), clear: [.004, .003, .008] })
+  studio({ z: phone ? lerp(8.2, 5.9, soft(u)) : lerp(9.4, 7.2, soft(u)), y: lerp(1.9, .55, soft(u)), pitch: lerp(-.2, -.06, soft(u)), clear: [.004, .003, .008] })
   const ring = ARMS.filter((k) => k !== 'arms/firstlight').map((k, i, a) => { const n = i % 2, th = i / a.length * 6.283 + t * (n ? -.34 : .4), r = (n ? 3.6 : 2.4) * (phone ? .82 : 1.12) * lerp(3, 1, go); return { k, i, p: [Math.cos(th) * r, (n ? 1.15 : -.75) * (phone ? 1.5 : .85) + Math.sin(t * 1.3 + i) * .08, Math.sin(th) * r - .4] } }).concat({ k: 'arms/firstlight', i: 99, p: [0, .15, 0] }).sort((a, b) => a.p[2] - b.p[2])
-  for (const { k, i, p } of ring) { const f = i === 99; figure(k, f ? 2.5 : .95, p, [0, f ? t * .7 - .8 : wob(t, i) * .5, f ? Math.PI / 4 * 1 : 0], { tint: f ? [1.1, 1.05, 1] : [.72, .7, .72], glow: f ? 1.2 : .8, rim: f ? .8 : .4, rimC: GOLD, deep: 4, grid: f ? [140, 140] : [64, 64], fog: [.004, .003, .008, .07], fogAt: 6, lamps: [{ at: [0, .3, 0], c: [2, 1.6, .9], r: 2.4 }] }) }
+  for (const { k, i, p } of ring) { const f = i === 99; figure(k, f ? 2.5 : .95, p, [0, f ? lerp(-.85, .6, soft(u)) : wob(t, i) * .5, f ? Math.PI / 4 * 1 : 0], { tint: f ? [.7, .62, .5] : [.72, .7, .72], glow: f ? 1.25 + .25 * Math.sin(t * 2.4) : .8, glowC: f ? [1, .74, .34] : [1, 1, 1], rim: f ? .8 : .4, rimC: GOLD, deep: 4, grid: f ? [140, 140] : [64, 64], fog: [.004, .003, .008, .07], fogAt: 6, lamps: [{ at: [0, .3, 0], c: f ? [.8, .62, .34] : [2, 1.6, .9], r: 2.4 }] }) }
   drift(t, 200, 'embers', GOLD, { from: -4, box: [12, 9, 12], size: .026 }); return { bloom: .42, vig: 1, flash: [1, .9, .7, hit(t, 0, .2) * .5], fade: 1 - ramp(t, 3.7, 4) }
 })
-say(71.6, 74.6, 'A legend waits at the top of every one.', { y: phone ? .82 : .835, px: phone ? 64 : 58 })
+say(71.6, 74.6, 'A legend waits at the top of every one.', { y: phone ? .86 : .835, px: phone ? 64 : 58 })
 shot(75, 79.5, ['hearthmere', 'cast/first_echo'], (t) => {
   const z = near('hearthmere'), e = soft(ramp(t, .3, 1.6)), b = hit(t, 2.25, .9) * (t > 2.25)
   place('hearthmere', { go: z * (.12 + t * .014), zoom: 1.16, ...shake(t, .03 * b) }, { tint: [.045, .06, .12], glow: .25, sat: .5, fog: [.012, .016, .035, .05], fogAt: z * .7 })
