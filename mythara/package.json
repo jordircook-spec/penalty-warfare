@@ -1,0 +1,32 @@
+{
+  "name": "mythara",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Mythara: The Forgotten Kingdoms: an idle fantasy RPG that keeps playing while you are away.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:buttons": "vite build && node tests/buttons.mjs",
+    "test:devices": "vite build && node tests/devices.mjs",
+    "typecheck": "tsc --noEmit",
+    "validate": "tsx tools/validate.ts",
+    "balance": "tsx tools/balance.ts"
+  },
+  "dependencies": {
+    "@fontsource/alegreya-sans": "^6.0.1",
+    "@fontsource/cinzel": "^6.0.0",
+    "@fontsource/cinzel-decorative": "^6.0.0",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

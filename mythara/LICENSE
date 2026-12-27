@@ -1,0 +1,13 @@
+Mythara: The Forgotten Kingdoms
+Copyright (c) 2026 the developer of Mythara: The Forgotten Kingdoms. All rights reserved.
+
+This repository can be read so that people can see the game. It is not open source.
+
+You may view this repository, and fork it on GitHub, as GitHub's Terms of Service allow.
+You may not copy, change, publish, upload elsewhere or sell the game or any part of it
+(its code, artwork, music, logo, trailers, screenshots or text) without written
+permission from the developer.
+
+The open-source packages the game is built with (such as Preact, Vite and the Cinzel and
+Alegreya Sans fonts) are not stored in this repository. npm downloads them when the game
+is built, and each keeps its own licence.
