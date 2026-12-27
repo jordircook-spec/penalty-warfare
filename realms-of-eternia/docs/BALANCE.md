@@ -2,9 +2,11 @@
 
 The numbers behind each fight and each hour of training are in `BALANCE.csv`, written by `npm run balance -- --csv`. That tool plays the real engine: it makes a character of the right level with gear they could own, fights, and reports what happened.
 
-**Levels.** Each level asks for about 7.5% more than the one before, so the last ten levels take as much experience as the first eighty-nine. Level 99 is 10.7 million. Levels shown in requirements stop at 99; the bar keeps counting to 120 for people who are not finished.
+**Levels.** `30 + 3.28 × level × 1.085^level` experience from each level to the next. The first ten levels are quick, and level 92 is halfway to 99, which is 10.7 million. Levels shown in requirements stop at 99; the bar keeps counting to 120 for people who are not finished.
 
-**Training speed.** The first level takes about half a minute and level 10 between eight and twenty-five minutes. With the best activity open at every level and no bonuses, level 50 takes 4 to 11 hours and 99 takes 95 to 142 hours for gathering skills and 50 to 80 for making things, which also need their materials gathered. Gear, mastery, pets, potions, talents and the house all shorten that. There is never a gap of more than sixteen levels between new things to do.
+**Training speed.** With the best activity open at every level and no bonuses, level 5 takes a minute or two, level 10 two to five minutes, level 20 about a quarter of an hour for gathering, level 50 one to three hours, and 99 between 87 and 130 hours for gathering skills and 53 to 74 for making things, which also need their materials gathered. Cartography is quicker because its sites run out. Gear, mastery, pets, potions, talents and the house all shorten that. There is never a gap of more than sixteen levels between new things to do.
+
+**The first hour.** `npx tsx tools/pacing.ts` plays a new character for an hour the way a curious player might. It should list about a hundred rewards, with never more than about three minutes between them.
 
 **Mastery.** Every activity has its own mastery to 99, and each skill has a pool filled by a quarter of what you earn. Bonuses unlock at 10, 25, 50 and 95% of the pool. Spending from it is a real choice, because it can drop you back under a mark.
 

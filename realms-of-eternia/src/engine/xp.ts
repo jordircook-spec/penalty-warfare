@@ -1,9 +1,9 @@
-/** Experience. One curve serves skills and mastery: about 10.7 million for level 99, with levels continuing to 120. */
+/** Experience. One curve serves skills and mastery: quick to begin with, 10.7 million for level 99, and levels continuing to 120. */
 export const MAX_LEVEL = 99
 export const TOP_LEVEL = 120
 
 const table: number[] = [0, 0]
-for (let l = 1; l < TOP_LEVEL; l++) table.push(table[l] + Math.floor(48 * l ** 0.85 * 1.06 ** l))
+for (let l = 1; l < TOP_LEVEL; l++) table.push(table[l] + Math.floor(30 + 3.28 * l * 1.085 ** l))
 
 /** Total experience needed to reach a level. */
 export const xpFor = (level: number) => table[Math.max(1, Math.min(TOP_LEVEL, level))]
