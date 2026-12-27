@@ -19,6 +19,7 @@ await new Promise((r) => web.listen(0, '127.0.0.1', r))
 const [w, h] = shape === 'phone' ? [1080, 1920] : [1920, 1080], k = still ? .5 : 1
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 })
+p.on('console', (m) => { if (m.type() === 'warning' && m.text().startsWith('stand-in')) console.log(shape, m.text()) })
 p.on('pageerror', (e) => { console.error('PAGE', e.message); process.exitCode = 1 })
 await p.goto(`http://127.0.0.1:${web.address().port}/mythara/tools/trailer/film.html?shape=${shape}&art=/art&work=/work&scale=${k}${still ? '&draft=1' : ''}`)
 await p.waitForFunction('window.ready', null, { timeout: 30000 })

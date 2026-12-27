@@ -6,7 +6,7 @@ const $ = (s) => document.querySelector(s)
 document.documentElement.style.setProperty('--w', `${W}px`); document.documentElement.style.setProperty('--h', `${H}px`)
 const cv = $('canvas'); cv.width = W * scale; cv.height = H * scale
 const film = new Film(cv, ART, phone ? 'tall' : 'wide')
-if (ask.get('draft')) { const load = film.load.bind(film); film.load = async (k) => { if (film.pics[k]) return; try { await load(k) } catch { const d = k.startsWith('arms/') ? 'arms/firstlight' : k.startsWith('cast/') ? 'cast/barrow_lich' : 'hearthmere'; if (d === k) throw new Error(`no ${k}`); await film.load(d); film.pics[k] = film.pics[d] } } }
+if (ask.get('draft')) { const load = film.load.bind(film); film.load = async (k) => { if (film.pics[k]) return; try { await load(k) } catch { const d = k.startsWith('arms/') ? 'arms/firstlight' : k.startsWith('cast/') ? 'cast/barrow_lich' : 'hearthmere'; if (d === k) throw new Error(`no ${k}`); console.warn(`stand-in for ${k}`); await film.load(d); film.pics[k] = film.pics[d] } } }
 const facts = await (await fetch(`${WORK}/facts.json`)).json()
 
 // ---------------------------------------------------------------- small sums
@@ -179,7 +179,7 @@ function verb(at, k, word, goods, c, c2) {
 }
 verb(26, 'highlands', 'MINE', ['mithril_ore', 'ruby', 'gold_ore', 'iron_ore', 'diamond', 'sapphire'], ICE)
 verb(27, 'cinderforge', 'FORGE', ['mithril_platebody', 'mithril_bar', 'steel_sword', 'gold_bar', 'bronze_bar'], FIRE, 1)
-verb(28, 'gloomdeep', 'BREW', ['luck_potion', 'attack_potion', 'dragon_scale', 'fire_rune', 'salmon'], VIOLET)
+verb(28, 'gloomdeep', 'BREW', ['luck_potion', 'attack_potion', 'dragon_scale', 'star_fragment', 'salmon'], VIOLET)
 verb(29, 'sunscar', 'HUNT', ['dragon_helm', 'storm_core', 'shark', 'casket_4', 'ruby_ring'], GOLD, 1)
 
 /** the game itself, over one of its places */
@@ -197,7 +197,7 @@ function playing(at, to, k, clip, big, small, o = {}) {
 playing(30, 32.5, 'cinderforge', 'craft', `${facts.skills} skills`, 'Each with its own mastery')
 playing(32.5, 35, 'highlands', 'map', `${facts.regions} lands`, `and ${facts.secrets} places nobody told you about`, { left: 1 })
 playing(35, 38, 'gloomdeep', 'plan', 'Want it? Plan it.', 'Every step worked out, then done for you')
-const GOODS = ['iron_ore', 'mithril_ore', 'gold_ore', 'sapphire', 'ruby', 'diamond', 'mithril_bar', 'gold_bar', 'bronze_bar', 'steel_sword', 'mithril_platebody', 'dragon_helm', 'shark', 'salmon', 'ruby_ring', 'luck_potion', 'attack_potion', 'fire_rune', 'storm_core', 'dragon_scale', 'casket_3', 'casket_4', 'meridian_shard', 'gold', 'rootsunder', 'deepheart', 'leviathan', 'briarwake', 'last_stag', 'harvest_moon', 'everburn', 'suppers_end', 'featherfall', 'last_dose', 'runeheart'].map((x) => `arms/${x}`)
+const GOODS = ['iron_ore', 'mithril_ore', 'gold_ore', 'sapphire', 'ruby', 'diamond', 'mithril_bar', 'gold_bar', 'bronze_bar', 'steel_sword', 'mithril_platebody', 'dragon_helm', 'shark', 'salmon', 'ruby_ring', 'luck_potion', 'attack_potion', 'star_fragment', 'storm_core', 'dragon_scale', 'casket_3', 'casket_4', 'meridian_shard', 'gold', 'rootsunder', 'deepheart', 'leviathan', 'briarwake', 'last_stag', 'harvest_moon', 'everburn', 'suppers_end', 'featherfall', 'last_dose', 'runeheart'].map((x) => `arms/${x}`)
 let counted = null
 shot(38, 40, GOODS, (t) => {
   studio({ z: 6, clear: [.012, .008, .005], roll: t * .06 })
