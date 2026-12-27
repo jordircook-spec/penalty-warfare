@@ -8,7 +8,7 @@ import type { GameEvent, Tally } from '../../engine/game'
 import type { SkillId } from '../../engine/types'
 import { levelFor as levelAt } from '../../engine/xp'
 import { dur, fmt } from '../format'
-import { Art, artUrl, Btn, Cell, Gold, Icon, rar } from '../kit'
+import { Art, artUrl, Btn, Cell, Gold, hasArt, Icon, rar } from '../kit'
 import { app, begin, bump, heard } from '../store'
 import { HEROES } from './character'
 
@@ -60,5 +60,5 @@ export function Opened() {
   useEffect(() => { const f = (x: GameEvent) => { if (x.type === 'opened') set(x) }; heard.add(f); return () => { heard.delete(f) } }, [])
   if (!e) return null
   const icon = e.what in ITEMS ? ITEMS[e.what].icon : e.what
-  return <div class="veil top" onClick={() => set(null)}><div class="opened"><Art k={`${icon}_open` } s={150} cls="chest" /><h2>{e.what in ITEMS ? ITEMS[e.what].name : 'They brought back'}</h2>{e.gold > 0 && <Gold n={e.gold} s={28} />}<div class="cells">{e.items.map((x, i) => <span key={x.item} class={`pop ${x.rare ? 'rare' : ''} ${rar(ITEMS[x.item].rarity)}`} style={{ '--i': i }}><Cell id={x.item} n={x.n} s={64} onClick={() => {}} /><small>{ITEMS[x.item].name}</small></span>)}</div><Btn kind="gold" onClick={() => set(null)}>Take it all</Btn></div></div>
+  return <div class="veil top" onClick={() => set(null)}><div class="opened"><Art k={hasArt(`${icon}_open`) ? `${icon}_open` : icon} s={150} cls="chest" /><h2>{e.what in ITEMS ? ITEMS[e.what].name : 'They brought back'}</h2>{e.gold > 0 && <Gold n={e.gold} s={28} />}<div class="cells">{e.items.map((x, i) => <span key={x.item} class={`pop ${x.rare ? 'rare' : ''} ${rar(ITEMS[x.item].rarity)}`} style={{ '--i': i }}><Cell id={x.item} n={x.n} s={64} onClick={() => {}} /><small>{ITEMS[x.item].name}</small></span>)}</div><Btn kind="gold" onClick={() => set(null)}>Take it all</Btn></div></div>
 }

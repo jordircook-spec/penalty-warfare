@@ -122,7 +122,7 @@ function Top() {
   )
 }
 function Toasts() {
-  return <div class="toasts" aria-live="polite">{app.toasts.map((t) => <div key={t.id} class={`toast ${t.tone} ${t.big ? 'big' : ''} ${t.rarity ? rar(t.rarity) : ''}`} onClick={() => { app.toasts = app.toasts.filter((x) => x !== t); bump() }}>{t.icon && <Art k={t.icon} s={t.big ? 60 : 34} />}<span><b>{t.text}</b>{t.sub && <small>{t.sub}</small>}</span></div>)}</div>
+  return <div class="toasts" aria-live="polite">{app.toasts.map((t) => <div key={t.tone === 'bad' ? `${t.id}.${t.n ?? 1}` : t.id} data-n={t.n ?? 1} class={`toast ${t.tone} ${t.big ? 'big' : ''} ${t.rarity ? rar(t.rarity) : ''}`} onClick={() => { app.toasts = app.toasts.filter((x) => x !== t); bump() }}>{t.icon && <Art k={t.icon} s={t.big ? 60 : 34} />}<span><b>{t.text}</b>{t.sub && <small>{t.sub}</small>}</span></div>)}</div>
 }
 export function App() {
   const g = useGame()

@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:buttons": "vite build && node tests/buttons.mjs",
     "typecheck": "tsc --noEmit",
     "validate": "tsx tools/validate.ts",
     "balance": "tsx tools/balance.ts"

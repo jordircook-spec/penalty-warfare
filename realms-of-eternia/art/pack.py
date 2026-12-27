@@ -51,6 +51,10 @@ def main():
             im = Image.open(os.path.join(CACHE, k + '.png')).convert('RGBA')
             if im.size != (TILE, TILE):
                 im = im.resize((TILE, TILE), Image.LANCZOS)
+            badge = os.path.join(CACHE, k.replace('capes/', 'skills/') + '.png')
+            if k.startswith('capes/') and os.path.exists(badge):     # every cape carries the emblem of its own skill
+                b = Image.open(badge).convert('RGBA').resize((84, 84), Image.LANCZOS)
+                im.alpha_composite(b, (TILE // 2 - 40, TILE // 2 - 34))
             sheet.paste(im, ((i % GRID) * TILE, (i // GRID) * TILE))
             man['at'][k] = n * per + i
         name = f'sheet-{n}.webp'

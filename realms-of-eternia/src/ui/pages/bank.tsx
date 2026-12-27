@@ -6,7 +6,7 @@ import type { ItemDef, Slot, Style } from '../../engine/types'
 import { dur, fmt, pct, secs } from '../format'
 import { Art, Btn, Cell, Empty, Gold, Head, Icon, ModList, Panel, rar, Sheet, Tabs } from '../kit'
 import { ItemSheet, SLOT_NAME } from '../item'
-import { act, app, bump, close, go, open, useGame } from '../store'
+import { act, app, bump, close, go, open, toast, useGame } from '../store'
 import { Portrait } from './character'
 
 const FILTERS: [string, string, (d: ItemDef) => boolean][] = [
@@ -48,7 +48,7 @@ export function Satchel() {
     <>
       <Head region="hearthmere" icon="items/casket_1" title="Satchel" sub="What you carry: food for battle, potions at work, and things waiting to be opened." />
       <Panel title="Food for battle" right={<Btn kind="sm" onClick={() => go('shops', 'upgrades')}>Bigger satchel</Btn>}>
-        <div class="foods">{s.food.map((f, i) => <div key={i} class={`food ${i === s.foodAt ? 'on' : ''}`}>{f ? <><Art k={ITEMS[f.id].icon} s={56} /><b>{ITEMS[f.id].name}</b><small>{fmt(f.n)} left, heals {fmt(g.healOf(f.id))}</small><div class="row"><Btn kind="sm" onClick={() => { s.foodAt = i; bump() }}>{i === s.foodAt ? 'Eating first' : 'Eat first'}</Btn><Btn kind="sm" onClick={() => open(() => <FoodSheet slot={i} />)}>Change</Btn></div></> : <><Icon n="plus" s={30} /><Btn kind="gold sm" onClick={() => open(() => <FoodSheet slot={i} />)}>Pack food</Btn></>}</div>)}</div>
+        <div class="foods">{s.food.map((f, i) => <div key={i} class={`food ${i === s.foodAt ? 'on' : ''}`}>{f ? <><Art k={ITEMS[f.id].icon} s={56} /><b>{ITEMS[f.id].name}</b><small>{fmt(f.n)} left, heals {fmt(g.healOf(f.id))}</small><div class="row"><Btn kind="sm" off={i === s.foodAt} onClick={() => { s.foodAt = i; bump() }}>{i === s.foodAt ? 'Eating first' : 'Eat first'}</Btn><Btn kind="sm" onClick={() => open(() => <FoodSheet slot={i} />)}>Change</Btn></div></> : <><Icon n="plus" s={30} /><Btn kind="gold sm" onClick={() => open(() => <FoodSheet slot={i} />)}>Pack food</Btn></>}</div>)}</div>
         <p class="dim">{g.mod('autoeat') ? `You eat by yourself when your health falls below ${[0, 30, 40, 50][g.mod('autoeat')]}%.` : 'You only eat when you tap the food. Quick Hands, sold in every shop’s Upgrades, makes you eat by yourself.'}</p>
       </Panel>
       <Panel title="Working on you now">
@@ -79,7 +79,7 @@ export function Equipment() {
     <>
       <Head region="shattered" icon="items/steel_platebody" title="Equipment" sub={`Combat level ${g.combatLevel()}. ${a.weapon ? `Fighting with ${a.style === 'melee' ? 'steel' : a.style === 'ranged' ? 'a bow' : 'magic'}.` : 'Fighting with bare hands.'}`} />
       <div class="two">
-        <Panel title="Worn" right={<span class="row">{(['melee', 'ranged', 'magic'] as Style[]).map((k) => <Btn key={k} kind="sm" title={`Wear the best ${k} gear you own`} onClick={() => { g.equipBest(k); act({ ok: true }, 'block') }}>Best {k}</Btn>)}</span>}>
+        <Panel title="Worn" right={<span class="row">{(['melee', 'ranged', 'magic'] as Style[]).map((k) => <Btn key={k} kind="sm" title={`Wear the best ${k} gear you own`} onClick={() => { const was = JSON.stringify(s.equip); g.equipBest(k); if (JSON.stringify(s.equip) === was) toast({ tone: 'plain', text: `That is already the best ${k} gear you have`, key: 'best' }); act({ ok: true }, 'block') }}>Best {k}</Btn>)}</span>}>
           <div class="doll"><div class="figure"><Portrait s={330} plain /></div>{DOLL.flat().map((slot) => { const id = s.equip[slot]; return <div class={`slot s-${slot}`} key={slot}>{id ? <Cell id={id} n={slot === 'ammo' ? s.ammo : undefined} s={58} /> : <button type="button" class="cell void" aria-label={`${SLOT_NAME[slot]}: empty`} onClick={() => open(() => <SlotSheet slot={slot} />)}><Art k={BLANK[slot]} s={46} /></button>}<button type="button" class="swap" onClick={() => open(() => <SlotSheet slot={slot} />)}>{SLOT_NAME[slot]}</button></div> })}</div>
           {sets.map((k) => <div class="setbox on" key={k}><b>{SETS[k].name} set complete</b><br />{SETS[k].text}</div>)}
         </Panel>

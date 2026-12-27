@@ -71,11 +71,16 @@ export const close = () => { app.sheet = null; bump() }
 
 // ---------------------------------------------------------------- messages
 export function toast(t: Omit<Toast, 'id'>) {
-  if (t.key) { const old = app.toasts.find((x) => x.key === t.key); if (old) { old.n = (old.n ?? 1) + (t.n ?? 1); old.text = t.text; bump(); return } }
-  const x = { ...t, id: uid++ }
+  if (t.key) { const old = app.toasts.find((x) => x.key === t.key); if (old) { old.n = (old.n ?? 1) + (t.n ?? 1); old.text = t.text; fade(old); bump(); return } }
+  const x: Toast = { ...t, id: uid++ }
   app.toasts = [...app.toasts.slice(-3), x]
-  setTimeout(() => { app.toasts = app.toasts.filter((y) => y !== x); bump() }, t.big ? 5200 : 3200)
+  fade(x)
   bump()
+}
+const fading = new Map<number, ReturnType<typeof setTimeout>>()
+function fade(x: Toast) {
+  clearTimeout(fading.get(x.id))
+  fading.set(x.id, setTimeout(() => { fading.delete(x.id); app.toasts = app.toasts.filter((y) => y !== x); bump() }, x.big ? 5200 : 3200))
 }
 const note = (icon: string, text: string, tone?: string) => { app.feed = [{ id: uid++, icon, text, tone, at: Date.now() }, ...app.feed].slice(0, 24) }
 /** runs a game action, and says why when it is refused */

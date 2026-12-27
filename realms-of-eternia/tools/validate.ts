@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { ACTIVITIES } from '../src/data/activities'
 import { ITEMS } from '../src/data/items'
 import { SPELLS, PRAYERS } from '../src/data/magic'
@@ -12,7 +12,9 @@ import { DUNGEONS, EXPEDITIONS, REGIONS, SHOPS } from '../src/data/world'
 const bad = validate()
 console.log(`skills ${SKILLS.length} · activities ${ACTIVITIES.length} · items ${Object.keys(ITEMS).length} · monsters ${MONSTERS.length - BOSSES.length} · bosses ${BOSSES.length} · quests ${QUESTS.length} · spells ${SPELLS.length} · prayers ${PRAYERS.length} · regions ${REGIONS.length} · dungeons ${DUNGEONS.length} · expeditions ${EXPEDITIONS.length} · shops ${SHOPS.length} · achievements ${ACHIEVEMENTS.length} · pets ${PETS.length} · rooms ${ROOMS.length} · talents ${TALENTS.length}`)
 for (const b of bad) console.log('✗', b)
-const missing = artKeys().filter((k) => !existsSync(`art/out/${k}.webp`) && !existsSync(`art/out/${k}.png`))
+const art = JSON.parse(readFileSync('src/ui/art.json', 'utf8')) as { grid: number; at: Record<string, number>; big: Record<string, number[]> }
+const file = (k: string) => (k in art.at ? `public/art/sheet-${Math.floor(art.at[k] / art.grid ** 2)}.webp` : `public/art/${k}.webp`)
+const missing = artKeys().filter((k) => !(k in art.at || k in art.big) || !existsSync(file(k)))
 console.log(`pictures asked for: ${artKeys().length}, missing: ${missing.length}`)
 if (process.argv.includes('--art')) console.log(missing.join(' '))
 if (bad.length) process.exit(1)
