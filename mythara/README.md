@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://jordircook-spec.github.io/mythara/"><img src="docs/readme/play-now.png" width="300" alt="Play now"></a>
 </p>
-<p align="center"><b>Coming to iOS, Android and Steam. Play it free in your browser now.</b><br>The browser version runs on iPhone, Android and computers. For an app icon on an iPhone today, open it in Safari and tap Share → Add to Home Screen; on Android, open it in Chrome and tap ⋮ → Add to Home screen.</p>
+<p align="center"><b>Coming to iOS, Android and Steam. Play it free in your browser now.</b><br>The browser version runs on iPhone, Android and computers. For an app icon on an iPhone today, open it in Safari and tap Share → Add to Home Screen; on Android, open it in Chrome and tap ⋮ → Add to Home screen. Once opened, it also works with no signal.</p>
 
 ### Watch the trailer
 
@@ -62,11 +62,12 @@ npm run preview        # serves the build
 npm test               # the rules: experience, offline time, fights, quests, saves
 npm run test:buttons   # presses every button on every page in a real browser
 npm run test:devices   # one account played from two devices, checking nothing is overwritten
+npm run test:offline   # opens the game, takes the connection away, and opens it again
 npm run validate       # checks every table for broken references and missing pictures
 npm run balance        # plays fights with the real engine and prints the results
 ```
 
-Needs Node 22 or newer. The two browser tests need Playwright and its Chromium.
+Needs Node 22 or newer. The browser tests need Playwright and its Chromium.
 
 ## Put it online
 

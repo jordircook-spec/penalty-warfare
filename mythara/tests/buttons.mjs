@@ -28,7 +28,7 @@ const sign = () => {
   return [location.hash, t('#main')?.innerHTML, t('.sheet')?.innerHTML, t('.opened')?.innerHTML, t('.toasts')?.innerHTML, t('.now')?.innerHTML, t('.top')?.innerHTML, [...document.querySelectorAll('input')].map((i) => `${i.checked}${i.value}`).join()].join('|')
 }
 async function crawl(page, size) {
-  const context = await browser.newContext({ viewport: size, isMobile: size.width < 800, hasTouch: size.width < 800, reducedMotion: 'reduce' })
+  const context = await browser.newContext({ serviceWorkers: 'block', viewport: size, isMobile: size.width < 800, hasTouch: size.width < 800, reducedMotion: 'reduce' })
   await context.addInitScript((t) => { if (location.protocol.startsWith('http')) localStorage.setItem('mythara.save', t) }, save)
   const p = await context.newPage()
   const errs = []

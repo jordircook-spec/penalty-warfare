@@ -16,7 +16,7 @@ const SHOTS = [
   ['8-plan', 'plan', 'bank', [press('.btn[title="Find anything"]'), 300, (p) => p.keyboard.type('celestial longs'), 400, press('.found .rowcard'), 400, press('.btn', 'Plan it'), 500]],
 ]
 await Promise.all(SHOTS.map(async ([name, save, at, steps, keep]) => {
-  const c = await b.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
+  const c = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
   if (save) await c.addInitScript((t) => { if (!localStorage.getItem('mythara.save')) localStorage.setItem('mythara.save', t) }, readFileSync(`${saves}/${save}.txt`, 'utf8'))
   const p = await c.newPage(); p.on('pageerror', (e) => { console.error(name, e.message); process.exitCode = 1 })
   await p.goto(`${url}#${at}`); await p.waitForTimeout(1500)

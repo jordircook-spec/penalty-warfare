@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:buttons": "vite build && node tests/buttons.mjs",
     "test:devices": "vite build && node tests/devices.mjs",
+    "test:offline": "vite build && node tests/offline.mjs",
     "typecheck": "tsc --noEmit",
     "validate": "tsx tools/validate.ts",
     "balance": "tsx tools/balance.ts"

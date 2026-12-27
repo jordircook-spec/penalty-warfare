@@ -35,6 +35,7 @@ Release 1. Counts come from `npm run validate`.
 - **Letters.** One hidden in each of eight regions, found by surveying. They tell the story of the eight who came before.
 - **Plans.** Any item that can be made has *Plan it*: the steps from raw materials, what must be bought, how long it takes, and one button that does them all.
 - **Everyday help.** Find anything (`/`), sell on sight, "do this first" and "to the next level" in the queue, keys for fighting (E, S, B), rare drops that grow likelier when overdue (up to three times), boss entrances, and a picture of your hero to share.
+- **No signal needed.** After the first visit the browser version is kept on the device and opens without a connection. A new version is picked up the next time there is one.
 - **Saves.** Automatic, versioned, checksummed, three rolling backups, repair of damaged saves, export and import. On claude.ai the save also follows the player's account, and two devices never overwrite each other without asking.
 - **Sound.** Synthesised effects, and quiet music composed as it plays in six moods, each with its own volume. Animation can be switched off.
 
@@ -43,6 +44,7 @@ Release 1. Counts come from `npm run validate`.
 - `npm test`: 42 tests of the rules. They run every activity, make every item that can be planned, clear every dungeon and finish every quest in order.
 - `npm run test:buttons`: presses the buttons on all 58 pages and fails if one does nothing, breaks, or a page scrolls sideways. Long lists of the same thing are sampled.
 - `npm run test:devices`: 13 checks of one account on two devices.
+- `npm run test:offline`: the game opens again, hero and pictures included, with the connection gone.
 - `npm run validate`: every reference, every item obtainable and useful, every picture present.
 
 ## Not built yet

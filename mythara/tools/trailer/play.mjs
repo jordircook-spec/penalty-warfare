@@ -25,7 +25,7 @@ export const CLIPS = {
   away: { s: 4, save: 'away', at: 'home', do: { 40: glide(phone ? 420 : 300, 2400) } },
 }
 const sc = CLIPS[name]
-const b = await chromium.launch(), c = await b.newContext({ viewport: size, deviceScaleFactor: D, isMobile: phone, hasTouch: phone })
+const b = await chromium.launch(), c = await b.newContext({ serviceWorkers: 'block', viewport: size, deviceScaleFactor: D, isMobile: phone, hasTouch: phone })
 const p = await c.newPage()
 p.on('pageerror', (e) => { console.error('PAGE', e.message); process.exitCode = 1 })
 await c.addInitScript((t) => { if (location.protocol.startsWith('http')) localStorage.setItem('mythara.save', t) }, readFileSync(`${out}/saves/${sc.save}.txt`, 'utf8'))

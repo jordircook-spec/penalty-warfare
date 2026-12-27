@@ -103,7 +103,7 @@ say(5.3, 7.5, 'There are forty-one graves.', { y: .72 })
 shot(8, 11.5, ['cast/barrow_lich'], (t) => {
   const on = hit(t, 1.5, 3), open = soft(ramp(t, .25, 1.1)) * (t > .62 && t < .74 ? .2 : 1), e = ramp(t, 1.5, 1.7)
   studio({ z: t < 1.5 ? lerp(3, 2.3, t / 1.5) : lerp(3.9, 3.3, soft((t - 1.5) / 2)), y: t < 1.5 ? .85 : lerp(.3, .45, soft((t - 1.5) / 2)), x: -.05 + shake(t, .02 * on).x, clear: [.0015, .003, .003] })
-  figure('cast/barrow_lich', 3.1, [0, 0, 0], [0, lerp(-.3, .12, soft(t / 3.5)), 0], { tint: [.02 + .1 * e, .03 + .14 * e, .03 + .13 * e], glow: open * (e ? 1.1 : 2.2), glowC: [.4, 1, .55], only: e ? undefined : [-.12, .79, 0, .14], dark: 1 - e, rim: e * (.5 + on), rimC: [.2, 1, .5], lamps: [{ at: [-1, .4, 1.3], c: [e * .5, e * 2.6 * flick(t), e], r: 1.2 }], deep: 1.2 })
+  figure('cast/barrow_lich', 3.1, [0, 0, 0], [0, lerp(-.3, .12, soft(t / 3.5)), 0], { tint: [.02 + .1 * e, .03 + .14 * e, .03 + .13 * e], glow: open * (e ? 1.1 : 2.2), glowC: [.4, 1, .55], only: e ? undefined : [-.12, .78, 0, .125], dark: 1 - e, rim: e * (.5 + on), rimC: [.2, 1, .5], lamps: [{ at: [-1, .4, 1.3], c: [e * .5, e * 2.6 * flick(t), e], r: 1.2 }], deep: 1.2 })
   drift(t, 90, 'embers', [.3, 1, .5], { from: -2, box: [5, 5, 5], a: e * .9, size: .02 }); return { bloom: .55, vig: 1, ab: .004 + on * .03, flash: [.55, 1, .75, on * .5 * (t < 1.7)], fade: 1 - ramp(t, 3.3, 3.5) }
 })
 say(8.3, 9.4, 'The last one is scratched', { y: .76, px: phone ? 66 : 62 })
@@ -138,7 +138,7 @@ say(13.4, 15.1, 'the sky broke.', { y: .74, px: phone ? 104 : 104 })
 const fading = [['shattered', 15.5, 16.75, .08], ['barrows', 16.75, 18, -.08], ['frostveil', 18, 19.5, .05]]
 fading.forEach(([k, a, b, yaw], i) => shot(a, b, [k], (t) => {
   const z = near(k), d = b - a, off = soft(ramp(t, d * .42, d * .72)), f = off < 1 && off > 0 ? .6 + .4 * rnd(Math.floor(t * 24)) : 1
-  place(k, { go: z * (.06 + t * .14), yaw: yaw * (1 - t / d), x: yaw * 3 * (t / d - .5), zoom: 1.12 }, { tint: [lerp(.75, .1, off), lerp(.72, .12, off), lerp(.8, .2, off)], sat: lerp(.85, .12, off), glow: (1 - off) * 1.3 * f, fog: [.03, .035, .06, .012 + off * .02], fogAt: z })
+  place(k, { go: z * (.06 + t * .14), yaw: yaw * (phone ? .3 : 1) * (1 - t / d), x: yaw * (phone ? 1.2 : 3) * (t / d - .5), zoom: 1.12 }, { tint: [lerp(.75, .1, off), lerp(.72, .12, off), lerp(.8, .2, off)], sat: lerp(.85, .12, off), glow: (1 - off) * 1.3 * f, fog: [.03, .035, .06, .012 + off * .02], fogAt: z })
   drift(t + i * 3, 130, i === 2 ? 'snow' : 'ash', [.6, .65, .8], { from: 1.2, a: .6 }); return { bloom: .4, vig: 1, fade: (i === 2 ? 1 - ramp(t, 1.2, 1.5) : 1) * lerp(1, .8, off) }
 }))
 say(15.9, 19, 'And the kingdoms were forgotten.', { y: .72 })

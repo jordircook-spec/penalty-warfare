@@ -20,7 +20,7 @@ const check = (name, ok, got) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}$
 /** an account whose storage every device shares */
 const account = () => ({ row: null, writes: 0, down: false, delay: 0 })
 async function device(acc, local) {
-  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+  const c = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
   await c.exposeFunction('__get', async () => { if (acc.delay) await new Promise((r) => setTimeout(r, acc.delay)); if (acc.down) throw new Error('offline'); return acc.row })
   await c.exposeFunction('__set', async (x) => { if (acc.down) throw new Error('offline'); acc.row = x; acc.writes++ })
   await c.addInitScript((local) => {
