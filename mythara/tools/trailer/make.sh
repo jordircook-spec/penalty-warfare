@@ -24,3 +24,4 @@ for f in phone pc; do
   for i in 0 1 2 3; do node $here/render.mjs $f "$work/ready" "$work" part "$i/4" & done; wait
   $here/join.sh $f "$work"
 done
+$py $here/poster.py 84.8
