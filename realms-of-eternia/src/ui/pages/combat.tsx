@@ -59,7 +59,7 @@ export function MonsterSheet({ m }: { m: Monster }) {
   const fighting = g.s.task?.kind === 'fight' && g.s.task.id === m.id
   return (
     <Sheet title={<>{m.name}<small>{m.boss ? `${m.boss.title}. ` : ''}Level {m.level} {FAMILIES[m.family]?.toLowerCase() ?? m.family}, {REGION[m.region].name}</small></>} tone={m.boss ? 'r-legendary' : ''} foot={<>
-      <Btn kind="gold" off={!ok.ok || fighting} onClick={() => { if (act(g.start({ kind: 'fight', id: m.id, goal }), 'hit')) go('combat') }}>{fighting ? 'Already fighting' : 'Fight'}</Btn>
+      <Btn kind="gold" off={!ok.ok || fighting} onClick={() => { if (act(g.start({ kind: 'fight', id: m.id, goal }), 'hit')) { go('combat'); document.getElementById('main')?.scrollTo(0, 0) } }}>{fighting ? 'Already fighting' : 'Fight'}</Btn>
       <Btn off={!ok.ok} onClick={() => { if (act(g.enqueue({ kind: 'fight', id: m.id, goal }))) close() }}><Icon n="queue" s={18} />Add to queue</Btn></>}>
       <div class="portrait" style={{ backgroundImage: artUrl(`regions/${m.region}`) }}><Art k={m.art} s={230} /></div>
       <p class="lore">{m.desc}</p>{m.boss && <p>{m.boss.lore}</p>}

@@ -312,7 +312,7 @@ def grade(rgb, bg, exposure=1.0, bloom=.5, paint=2, sat=1.12, vig=.35, contrast=
     return Image.fromarray((np.clip(x, 0, 1) * 255 + .5).astype('u1'), 'RGB')
 
 
-def scene(build, size=(1280, 720), samples=22):
+def scene(build, size=(1024, 576), samples=18):
     """A job: build() sets fog, lights and camera, and returns the sky plus grading options."""
     def job(path):
         q = float(os.environ.get('FORGE_PREVIEW', '1'))
@@ -1132,7 +1132,7 @@ def room_job(fn, size=560, out=440):
     def job(path):
         reset()
         q = float(os.environ.get('FORGE_PREVIEW', '1'))
-        setup(int(size * q), int(size * q), 40 if q == 1 else 16, world='studio', world_strength=.55)
+        setup(int(size * q), int(size * q), 26 if q == 1 else 16, world='studio', world_strength=.55)
         fn()
         cam_ = camera((9, -11, 8.6), (-.1, .1, .75))
         cam_.data.type = 'ORTHO'

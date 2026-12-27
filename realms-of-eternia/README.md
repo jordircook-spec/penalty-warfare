@@ -1,0 +1,62 @@
+# Realms of Eternia
+
+**An idle fantasy RPG that keeps going when you put it down.** Train skills, forge gear, fight bosses and hunt rare drops across a world that broke four hundred years ago.
+
+<p align="center">
+  <a href="https://jordircook-spec.github.io/realms-of-eternia/"><img src="docs/readme/play-now.png" width="300" alt="Play now"></a>
+</p>
+<p align="center"><b>Free in your browser, nothing to download.</b><br>On an iPhone, open it in Safari, then tap Share → Add to Home Screen for an app icon.</p>
+
+<p>
+  <img src="docs/readme/1-skills.jpg" width="31%" alt="Mining, with every vein showing its own mastery">
+  <img src="docs/readme/2-combat.jpg" width="31%" alt="Fighting a boss">
+  <img src="docs/readme/3-world.jpg" width="31%" alt="The map of Eternia">
+</p>
+<p>
+  <img src="docs/readme/4-bank.jpg" width="31%" alt="A full bank">
+  <img src="docs/readme/5-quest.jpg" width="31%" alt="A quest from Elder Maren">
+  <img src="docs/readme/6-away.jpg" width="31%" alt="What your hero did while you were away">
+</p>
+
+**Watch the trailer:** [vertical](promo/realms-of-eternia-trailer-vertical.mp4) or [horizontal](promo/realms-of-eternia-trailer-horizontal.mp4) (video files).
+
+## The game
+
+- **Pick something and let it run.** Every activity repeats by itself, up to 12 hours with the game closed and 32 with everything unlocked. Being away earns exactly what watching would.
+- **25 skills to 99.** Gathering, making and fighting feed each other: ore becomes bars, bars become blades, blades open the next valley. Reach 99 and the skill's cape is yours.
+- **Mastery beyond the skill.** All 444 activities have their own mastery to 99, and each skill has a pool of it to spend or to keep for its bonuses.
+- **Rare drops, logged.** 548 things to find, a boss log, relic sets, a bestiary and 26 pets. The odds are always shown.
+- **Real fights.** 73 creatures and 15 bosses with moves to learn, melee, ranged and magic, 38 spells, 15 prayers, and food you cooked yourself.
+- **A world to open.** 15 regions, 45 hidden places, 35 quests, 9 dungeons and an endless stair.
+- **A home.** Ten rooms to build, each making something else a little better, and a talent tree in three paths.
+- **Nothing to buy.** No adverts, no purchases, no streaks to lose. Daily tasks and seasons are free and cannot be missed for good.
+
+All names, places, creatures and pictures are original.
+
+**Not open source.** You are welcome to look around, but the game, its code and its art may not be copied, re-uploaded or sold. See [LICENSE](LICENSE).
+
+---
+
+## Run it
+
+```bash
+npm install
+npm run dev            # http://localhost:5173
+npm run build          # type-checks, then builds into dist/
+npm run preview        # serves the build
+npm test               # the rules: experience, offline time, fights, quests, saves
+npm run test:buttons   # presses every button on every page in a real browser
+npm run test:devices   # one account played from two devices, checking nothing is overwritten
+npm run validate       # checks every table for broken references and missing pictures
+npm run balance        # plays fights with the real engine and prints the results
+```
+
+Needs Node 22 or newer. The two browser tests need Playwright and its Chromium.
+
+## Put it online
+
+`dist/` is a plain folder of files: any static host works, in any sub-folder. For GitHub Pages, run `npm run build && tools/publish-pages.sh && git push origin gh-pages`, then in **Settings → Pages** choose *Deploy from a branch*, `gh-pages`, `/ (root)`.
+
+## More
+
+[Where things stand](DEVELOPMENT_STATUS.md) · [How it is built](docs/ARCHITECTURE.md) · [Balance](docs/BALANCE.md) with [every fight measured](docs/BALANCE.csv)

@@ -1,0 +1,57 @@
+# Where things stand
+
+Release 1. Counts come from `npm run validate`.
+
+| | In the game | The full plan |
+| --- | --- | --- |
+| Skills | 25 | 42 |
+| Activities | 444 | |
+| Items | 574 | |
+| Monsters | 73 | 150 |
+| Bosses | 15 | 20 |
+| Quests | 35 | 100 |
+| Spells | 38 | 60 |
+| Prayers | 15 | |
+| Regions | 15 | 15 |
+| Dungeons | 9, and the Endless Stair | |
+| Expeditions | 10 | |
+| Shops | 18 | |
+| Achievements | 164 | several hundred |
+| Pets | 26 | |
+| House rooms | 10 | |
+
+## Working
+
+- **Skills.** Timers, queue, goals, mastery and mastery pools, milestones, capes at 99.
+- **Time away.** The same rules as watching, a limit that can be raised, a report on return, and a clock that cannot be wound forward for profit.
+- **Bank and gear.** Tabs, search, sort, locks, bulk selling, loadouts, 14 tiers of equipment, dismantling, sources and uses for every item.
+- **Fighting.** Three styles with stances, special attacks, status effects, bracing against wind-ups, automatic food, potions, spells, prayers, Slayer contracts, loot, boss times.
+- **Making.** Smithing, cooking, crafting, fletching, herblore, runecrafting, firemaking, construction.
+- **World.** Regions with surveys and hidden places, 35 quests with dialogue, choices and puzzles, shops with history, dungeons, expeditions, farming in real time, treasure maps.
+- **Long term.** Collection log, rare drop log, boss log, relics, bestiary, achievements and titles, pets that grow, house, talents, daily and weekly tasks, seasons that reset nothing else.
+- **Saves.** Automatic, versioned, checksummed, three rolling backups, repair of damaged saves, export and import. On claude.ai the save also follows the player's account, and two devices never overwrite each other without asking.
+- **Sound.** Synthesised effects with a volume control. Animation can be switched off.
+
+## How it is checked
+
+- `npm test`: 23 tests of the rules. They run every activity, clear every dungeon and finish every quest in order.
+- `npm run test:buttons`: presses the buttons on all 55 pages and fails if one does nothing, breaks, or a page scrolls sideways. Long lists of the same thing are sampled.
+- `npm run test:devices`: 13 checks of one account on two devices.
+- `npm run validate`: every reference, every item obtainable and useful, every picture present.
+
+## Not built yet
+
+- The other 17 skills: Rune Extraction, Treasure Hunting, Monster Tracking, Tailoring, Leatherworking, Jewellery, Enchanting, Alchemy, Brewing, Engineering, Summoning, Tactics, Sailing, Dungeoneering, Necromancy, Divination, Beastmastery. They are not shown in the game. Some of their work lives in other skills for now: tailoring and jewellery in Crafting, treasure maps in Cartography.
+- The rest of the monsters, bosses, quests and spells in the table.
+- Accounts, a server, guilds, trading, a market and leaderboards. The engine runs outside a browser and is ready for a server to use, but none of that exists.
+- Music in the game.
+- Prestige.
+- Pictures are rendered from models made in code. They are original and consistent, but they are not hand painted.
+
+## Next
+
+1. Treasure Hunting, Enchanting and Alchemy as skills of their own, with their activities.
+2. Forty more monsters and the last five bosses, so each region has a full ladder.
+3. The next twenty quests, continuing the main story past the Rift.
+4. Music for the regions.
+5. Then accounts and a server, which trading and leaderboards need first.
