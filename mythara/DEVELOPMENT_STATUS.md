@@ -16,9 +16,11 @@ Release 1. Counts come from `npm run validate`.
 | Dungeons | 9, and the Endless Stair | |
 | Expeditions | 10 | |
 | Shops | 18 | |
-| Achievements | 169 | several hundred |
+| Achievements | 178 | several hundred |
 | Pets | 26 | |
 | House rooms | 10 | |
+| Constellations | 12, with 110 stars | |
+| Letters | 8 | |
 
 ## Working
 
@@ -29,13 +31,17 @@ Release 1. Counts come from `npm run validate`.
 - **Making.** Smithing, cooking, crafting, fletching, herblore, runecrafting, firemaking, construction.
 - **World.** Regions with surveys and hidden places, 35 quests with dialogue, choices and puzzles, shops with history, dungeons, expeditions, farming in real time, treasure maps.
 - **Long term.** Collection log, rare drop log, boss log, relics, bestiary, achievements and titles, pets that grow, house, talents, daily and weekly tasks, seasons that reset nothing else.
+- **The Sky.** A star falls for every half hour of work, watched or not. Stars finish constellations, and each constellation is a lasting bonus. Some fall across the screen and can be caught.
+- **Letters.** One hidden in each of eight regions, found by surveying. They tell the story of the eight who came before.
+- **Plans.** Any item that can be made has *Plan it*: the steps from raw materials, what must be bought, how long it takes, and one button that does them all.
+- **Everyday help.** Find anything (`/`), sell on sight, "do this first" and "to the next level" in the queue, keys for fighting (E, S, B), rare drops that grow likelier when overdue (up to three times), boss entrances, and a picture of your hero to share.
 - **Saves.** Automatic, versioned, checksummed, three rolling backups, repair of damaged saves, export and import. On claude.ai the save also follows the player's account, and two devices never overwrite each other without asking.
 - **Sound.** Synthesised effects, and quiet music composed as it plays in six moods, each with its own volume. Animation can be switched off.
 
 ## How it is checked
 
-- `npm test`: 31 tests of the rules. They run every activity, clear every dungeon and finish every quest in order.
-- `npm run test:buttons`: presses the buttons on all 55 pages and fails if one does nothing, breaks, or a page scrolls sideways. Long lists of the same thing are sampled.
+- `npm test`: 42 tests of the rules. They run every activity, make every item that can be planned, clear every dungeon and finish every quest in order.
+- `npm run test:buttons`: presses the buttons on all 58 pages and fails if one does nothing, breaks, or a page scrolls sideways. Long lists of the same thing are sampled.
 - `npm run test:devices`: 13 checks of one account on two devices.
 - `npm run validate`: every reference, every item obtainable and useful, every picture present.
 

@@ -73,7 +73,7 @@ def scenes(size, samples, small):
 
 CAST = ('barrow_lich', 'ymirra', 'ignarok', 'first_echo', 'nulvareth', 'lamplighter', 'hangman', 'sekhara', 'hollow_empress', 'astraeon', 'captain_morrow', 'broodmother', 'rotmother', 'cragmaw')
 ARMS = 'rootsunder deepheart leviathan briarwake last_stag first_hour harvest_moon nobodys_knife true_north everburn suppers_end anvilsong featherfall threadcutter last_dose runeheart keystone firstlight mountainfall oathwall everbeat horizon unwritten vesper final_contract'.split()
-GOODS = 'iron_ore mithril_ore gold_ore sapphire ruby diamond mithril_bar gold_bar bronze_bar steel_sword mithril_platebody dragon_helm shark salmon ruby_ring luck_potion attack_potion fire_rune storm_core dragon_scale casket_3 casket_3_open casket_4 casket_4_open meridian_shard star_fragment gold'.split()
+GOODS = 'iron_ore mithril_ore gold_ore sapphire ruby diamond mithril_bar gold_bar bronze_bar steel_sword mithril_platebody dragon_helm shark salmon ruby_ring luck_potion attack_potion fire_rune storm_core dragon_scale casket_3 casket_3_open casket_4 casket_4_open meridian_shard star_fragment gold tome_of_ancients'.split()
 ap = argparse.ArgumentParser()
 ap.add_argument('out')
 ap.add_argument('kind', choices=['wide', 'tall', 'cast', 'arms'])

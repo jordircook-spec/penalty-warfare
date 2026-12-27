@@ -8,7 +8,7 @@ float dist(vec2 uv) { ivec2 s = textureSize(uZ, 0); vec4 t = texelFetch(uZ, ivec
 void main() {
   int q = gl_VertexID / 6, k = gl_VertexID % 6;
   ivec2 c = ivec2(q % uGrid.x, q / uGrid.x) + ivec2(k == 1 || k == 2 || k == 4 ? 1 : 0, k == 2 || k == 4 || k == 5 ? 1 : 0);
-  vec2 uv = vec2(c) / vec2(uGrid);
+  vec2 uv = vec2(c) / vec2(uGrid); if (uFlat <= 0.) uv = uv * 1.4 - .2; // the picture goes on past its own edges, so a camera that leans never sees where it stops
   float z = dist(uv);
   if (uFlat <= 0.) { // a nearer thing claims the whole cell at its edge, and the fragments then find its true outline
     vec2 g = 1. / vec2(uGrid); float m = z;
@@ -24,8 +24,8 @@ const F = `#version 300 es
 precision highp float;
 in vec2 vUv; in vec3 vP; in float vZ; in vec3 vW; out vec4 o;
 uniform sampler2D uC, uZ, uN; uniform vec2 uNF; uniform float uCut, uFig, uAlpha, uGlow, uRim, uSat, uDark; uniform vec3 uTint, uAdd, uRimC, uGlowC;
-uniform vec4 uL[4]; uniform vec3 uLC[4]; uniform vec4 uFog; uniform float uFogAt; uniform mat3 uTurn; uniform vec3 uEye;
-float dist(vec2 uv) { ivec2 s = textureSize(uZ, 0); vec4 t = texelFetch(uZ, ivec2(uv * vec2(s - 1) + .5), 0); return uNF.x + (t.r * 65280. + t.g * 255.) / 65535. * (uNF.y - uNF.x); }
+uniform vec4 uL[4]; uniform vec3 uLC[4]; uniform vec4 uFog; uniform float uFogAt; uniform mat3 uTurn; uniform vec3 uEye; uniform vec4 uOnly;
+float dist(vec2 uv) { ivec2 s = textureSize(uZ, 0); vec4 t = texelFetch(uZ, ivec2(clamp(uv, 0., 1.) * vec2(s - 1) + .5), 0); return uNF.x + (t.r * 65280. + t.g * 255.) / 65535. * (uNF.y - uNF.x); }
 void main() {
   vec4 c = texture(uC, vUv);
   if (uCut > 0.) { float t = dist(vUv); if (t > vZ * (1. + uCut) || t < vZ * (1. - uCut * 1.6)) discard; }
@@ -36,9 +36,11 @@ void main() {
   vec3 l = uTint;
   for (int i = 0; i < 4; i++) { vec3 d = uL[i].xyz - vW; float r = length(d); l += uLC[i] * mix(.6, max(dot(n, d / r) * .8 + .2, 0.), has) / (1. + r * r / (uL[i].w * uL[i].w)); }
   vec3 x = b * l + uAdd * b;
-  float e = nn.a; x += b * uGlowC * uGlow * smoothstep(.05, .6, e);
+  float e = nn.a; 
+  float ge = smoothstep(.05, .6, e); vec3 hot = max(mix(vec3(g), c.rgb * c.rgb, 1.7), 0.); if (uOnly.w > 0.) hot *= smoothstep(uOnly.w, uOnly.w * .8, length(vW.xy - uOnly.xy));
+  x = mix(x, hot * uGlowC * uGlow, ge * step(.001, uGlow));
   if (uRim > 0.) { float f = pow(1. - clamp(dot(n, normalize(uEye - vW)), 0., 1.), 2.5) * has; x += uRimC * uRim * f * c.a; }
-  x *= 1. - uDark * (1. - smoothstep(.05, .6, e) * step(.001, uGlow));
+  x *= 1. - uDark * (1. - ge * step(.001, uGlow));
   float f = 1. - exp(-max(0., length(uEye - vW) - uFogAt) * uFog.a); x = mix(x, uFog.rgb, uFig > 0. ? f * .6 : f);
   o = vec4(x * uAlpha * c.a, uAlpha * c.a);
 }`
@@ -117,10 +119,10 @@ export class Film {
     const gl = this.gl, m = this.pics[k], { p, u } = this.p.mesh
     if (!m) throw new Error(`no picture ${k}`)
     gl.useProgram(p); gl.bindVertexArray(this.none); gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
-    const model = o.model ?? move(0, 0, 0), grid = o.grid ?? (m.scene ? [Math.round(m.w / 4), Math.round(m.h / 4)] : [140, 140])
+    const model = o.model ?? move(0, 0, 0), grid = o.grid ?? (m.scene ? [Math.round(m.w / 3.4), Math.round(m.h / 3.4)] : [140, 140])
     gl.uniform2i(u.uGrid, ...grid); gl.uniform2fv(u.uTan, m.tan); gl.uniform2f(u.uNF, m.near, m.far); gl.uniformMatrix4fv(u.uModel, false, model); gl.uniformMatrix4fv(u.uCam, false, this.cam)
     gl.uniform1f(u.uFlat, m.scene ? 0 : o.deep ?? 1); gl.uniform1f(u.uMid, (m.near + m.far) / 2); gl.uniform1f(u.uFig, m.scene ? 0 : 1); gl.uniform1f(u.uAlpha, o.alpha ?? 1)
-    gl.uniform1f(u.uGlow, o.glow ?? 0); gl.uniform3fv(u.uGlowC, o.glowC ?? [1, 1, 1]); gl.uniform1f(u.uRim, o.rim ?? 0); gl.uniform3fv(u.uRimC, o.rimC ?? [1, 1, 1]); gl.uniform1f(u.uSat, o.sat ?? 1); gl.uniform1f(u.uDark, o.dark ?? 0)
+    gl.uniform1f(u.uGlow, o.glow ?? 0); gl.uniform3fv(u.uGlowC, o.glowC ?? [1, 1, 1]); gl.uniform1f(u.uRim, o.rim ?? 0); gl.uniform3fv(u.uRimC, o.rimC ?? [1, 1, 1]); gl.uniform1f(u.uSat, o.sat ?? 1); gl.uniform1f(u.uDark, o.dark ?? 0); gl.uniform4fv(u.uOnly, o.only ?? [0, 0, 0, 0])
     gl.uniform3fv(u.uTint, o.tint ?? [1, 1, 1]); gl.uniform3fv(u.uAdd, o.add ?? [0, 0, 0]); gl.uniform4fv(u.uFog, o.fog ?? [0, 0, 0, 0]); gl.uniform1f(u.uFogAt, o.fogAt ?? 0); gl.uniform3fv(u.uEye, this.eye)
     const s = Math.hypot(model[0], model[1], model[2]); gl.uniformMatrix3fv(u.uTurn, false, [model[0], model[1], model[2], model[4], model[5], model[6], model[8], model[9], model[10]].map((x) => x / s))
     const L = o.lamps ?? []; gl.uniform4fv(u.uL, Array.from({ length: 4 }, (_, i) => L[i] ? [...L[i].at, L[i].r ?? 4] : [0, 0, 0, 1]).flat()); gl.uniform3fv(u.uLC, Array.from({ length: 4 }, (_, i) => L[i] ? L[i].c : [0, 0, 0]).flat())

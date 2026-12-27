@@ -82,5 +82,9 @@ if (process.argv[1]?.endsWith('saves.ts')) {
   g.start({ kind: 'skill', id: ACTIVITIES.find((x) => x.skill === 'mining' && x.level <= g.level('mining') && x.level > 10)!.id, goal: 1500 })
   g.enqueue({ kind: 'fight', id: 'meadow_rat', goal: 0 })
   put('away', a)
+  // a full bank with nothing raw left in it, so that a plan has to start from the ground
+  const raw = starry(hero('Wren', 82, 991, 'ranged'), 84, 9, 7)
+  for (const id of Object.keys(raw.bank)) if (/_ore$|_bar$|^coal$|_logs$|_plank$|essence|leather$|pelt|string|flax|thread/.test(id)) delete raw.bank[id]
+  put('plan', raw)
   console.log('saves written')
 }

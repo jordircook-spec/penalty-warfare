@@ -1,23 +1,26 @@
 #!/usr/bin/env bash
-# Films the trailer from the real game and joins it with its music: promo/mythara-trailer-phone.mp4 (vertical) or -pc.mp4 (horizontal)
-# From this folder's project root, after npm run build:  tools/trailer/make.sh [vertical|horizontal]
+# Makes the film, start to finish: promo/mythara-trailer-phone.mp4 and -pc.mp4.
+#   npm run build && PYTHON=<python with bpy, numpy, scipy, opencv> tools/trailer/make.sh [work folder]
+# Everything is kept in the work folder and only missing parts are made, so it can be stopped and started again.
+#   art/film.py   film-sized pictures of the places, people and things, with how far away and which way every point is
+#   prep.py       those pictures made ready for the camera          play.mjs   the game itself, filmed frame by frame
+#   film.js       the film: shots, words, timing                    score.py   its music and sounds
+#   render.mjs    the film into frames
 set -euo pipefail
-shape=${1:-vertical}; work=${WORK:-$(mktemp -d)}; here=tools/trailer; name=mythara-trailer-$([ "$shape" = vertical ] && echo phone || echo pc)
-mkdir -p "$work" promo
+work=${1:-$PWD/.film}; here=tools/trailer; py=${PYTHON:-python3}; n=$(nproc)
+mkdir -p "$work" promo docs/readme
 [ -d "$work/saves" ] || npx tsx tools/saves.ts "$work/saves"
+npx tsx $here/facts.ts "$work/facts.json"
+for kind in cast tall wide arms; do for i in $(seq 0 $((n - 1))); do $py art/film.py "$work/art" $kind --part "$i/$n" & done; wait; done
+$py $here/prep.py "$work/art" "$work/ready"
 npx vite preview --port 4371 --strictPort --bypass-lock >/dev/null 2>&1 & server=$!
 trap 'kill $server' EXIT
 export URL_=http://localhost:4371/
 for _ in $(seq 60); do curl -sf -o /dev/null "$URL_" && break; sleep .5; done
-scenes=(a b c d e f l g h)
-printf '%s\n' "${scenes[@]}" | xargs -P 4 -I{} node $here/capture.mjs "$shape" "$work" {}
-# cross-fade each scene into the next
-in=(); graph=""; prev="0:v"; at=0; n=0
-for s in "${scenes[@]}"; do
-  f="$work/clips/$shape-$s.mp4"; in+=(-i "$f"); d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f")
-  if [ $n -gt 0 ]; then graph+="[$prev][$n:v]xfade=transition=fade:duration=0.4:offset=$(echo "$at-0.4" | bc)[x$n];"; prev="x$n"; at=$(echo "$at+$d-0.4" | bc); else at=$d; fi
-  n=$((n + 1))
+for f in phone pc; do for c in craft map plan fight mine away; do [ -d "$work/play/$f/$c" ] || echo "$f $work $c"; done; done | xargs -r -P "$n" -L1 node $here/play.mjs
+[ -f "$work/score.wav" ] || $py $here/score.py "$work/score.wav"
+for f in phone pc; do
+  rm -f "$work/$f"-*.mp4
+  for i in 0 1 2 3; do node $here/render.mjs $f "$work/ready" "$work" part "$i/4" & done; wait
+  $here/join.sh $f "$work"
 done
-python3 $here/music.py "$at" "$work/music.wav"
-ffmpeg -y -loglevel error "${in[@]}" -i "$work/music.wav" -filter_complex "${graph}[$prev]fade=t=in:d=0.5,fade=t=out:st=$(echo "$at-0.7" | bc):d=0.7,format=yuv420p[v]" -map "[v]" -map "$n:a" -c:v libx264 -crf 20 -preset medium -c:a aac -b:a 160k -movflags +faststart -t "$at" "promo/$name.mp4"
-echo "promo/$name.mp4, ${at}s"

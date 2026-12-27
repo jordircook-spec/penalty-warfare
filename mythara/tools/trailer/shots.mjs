@@ -12,6 +12,8 @@ const SHOTS = [
   ['4-bank', 'late', 'bank', []],
   ['5-quest', null, 'home', [(p) => p.fill('#begin-name', 'Wren'), press('.heroes button:nth-child(2)'), press('.begin .huge'), 400, press('.quest'), 300]],
   ['6-away', 'away', 'home', [], true],
+  ['7-sky', 'late', 'sky', [press('.btn', 'Put one back'), 2600]],
+  ['8-plan', 'plan', 'bank', [press('.btn[title="Find anything"]'), 300, (p) => p.keyboard.type('celestial longs'), 400, press('.found .rowcard'), 400, press('.btn', 'Plan it'), 500]],
 ]
 await Promise.all(SHOTS.map(async ([name, save, at, steps, keep]) => {
   const c = await b.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })

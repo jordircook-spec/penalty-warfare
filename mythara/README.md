@@ -7,22 +7,24 @@
 </p>
 <p align="center"><b>Coming to iOS, Android and Steam. Play it free in your browser now.</b><br>The browser version runs on iPhone, Android and computers. For an app icon on an iPhone today, open it in Safari and tap Share → Add to Home Screen; on Android, open it in Chrome and tap ⋮ → Add to Home screen.</p>
 
-<p>
-  <img src="docs/readme/1-skills.jpg" width="31%" alt="Mining, with every vein showing its own mastery">
-  <img src="docs/readme/2-combat.jpg" width="31%" alt="Fighting a boss">
-  <img src="docs/readme/3-world.jpg" width="31%" alt="The map of Mythara">
-</p>
-<p>
-  <img src="docs/readme/4-bank.jpg" width="31%" alt="A full bank">
-  <img src="docs/readme/5-quest.jpg" width="31%" alt="A quest from Elder Maren">
-  <img src="docs/readme/6-away.jpg" width="31%" alt="What your hero did while you were away">
-</p>
-
-**Watch the trailer**
+### Watch the trailer
 
 <p>
   <a href="promo/mythara-trailer-pc.mp4"><img src="docs/readme/trailer-pc.jpg" width="66%" alt="Play the PC trailer"></a>
   <a href="promo/mythara-trailer-phone.mp4"><img src="docs/readme/trailer-phone.jpg" width="21%" alt="Play the iPhone and Android trailer"></a>
+</p>
+
+<p>
+  <img src="docs/readme/1-skills.jpg" width="24%" alt="Mining, with every vein showing its own mastery">
+  <img src="docs/readme/2-combat.jpg" width="24%" alt="Fighting a boss">
+  <img src="docs/readme/3-world.jpg" width="24%" alt="The map of Mythara">
+  <img src="docs/readme/7-sky.jpg" width="24%" alt="A constellation being put back, star by star">
+</p>
+<p>
+  <img src="docs/readme/8-plan.jpg" width="24%" alt="A plan: every step to a Celestial Longsword, worked out">
+  <img src="docs/readme/4-bank.jpg" width="24%" alt="A full bank">
+  <img src="docs/readme/5-quest.jpg" width="24%" alt="A quest from Elder Maren">
+  <img src="docs/readme/6-away.jpg" width="24%" alt="What your hero did while you were away">
 </p>
 
 ## The game
@@ -37,6 +39,10 @@
 - **Rare drops, logged.** 548 things to find, a boss log, relic sets, a bestiary and 26 pets. The odds are always shown.
 - **Real fights.** 73 creatures and 15 bosses with moves to learn, melee, ranged and magic, 38 spells, 15 prayers, and food you cooked yourself.
 - **A world to open.** 15 regions, 45 hidden places, 35 quests, 9 dungeons and an endless stair.
+- **Mend the sky.** Stars fall while your hero works. Put them back, one at a time, and finish twelve constellations. Each one is a lasting bonus.
+- **Eight before you.** Eight letters are hidden in the world, from the eight who tried this first. The handwriting is familiar.
+- **Want it? Plan it.** Choose anything you can make and the game works out every step, from the ore in the ground, then does them all.
+- **Luck that remembers.** The longer a rare drop is overdue, the likelier it gets.
 - **A home.** Ten rooms to build, each making something else a little better, and a talent tree in three paths.
 - **Nothing to buy.** No adverts, no purchases, no streaks to lose. Daily tasks and the season track are free, and missing a day costs nothing.
 
