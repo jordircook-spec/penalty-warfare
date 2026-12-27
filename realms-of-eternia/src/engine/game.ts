@@ -1123,7 +1123,7 @@ export class Game {
     return n
   }
   private rateKey = ''
-  private rateMemo = { ms: 1000 }
+  private rateMemo = null as unknown as ReturnType<Game['rate']>
   /** the timing of the current action, remembered until a bonus or mastery level changes */
   rateNow() {
     const t = this.s.task!

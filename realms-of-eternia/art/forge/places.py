@@ -312,7 +312,7 @@ def grade(rgb, bg, exposure=1.0, bloom=.5, paint=2, sat=1.12, vig=.35, contrast=
     return Image.fromarray((np.clip(x, 0, 1) * 255 + .5).astype('u1'), 'RGB')
 
 
-def scene(build, size=(1280, 720), samples=40):
+def scene(build, size=(1280, 720), samples=22):
     """A job: build() sets fog, lights and camera, and returns the sky plus grading options."""
     def job(path):
         q = float(os.environ.get('FORGE_PREVIEW', '1'))

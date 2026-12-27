@@ -31,6 +31,9 @@ def everything_top():
     return [o for o in bpy.context.scene.objects if o.parent is None and o.type in ('MESH', 'EMPTY', 'CURVES')]
 
 
+CAPES = {'woodcutting': '#6f9a4a', 'mining': '#8d8f9c', 'fishing': '#4f8fb8', 'foraging': '#9cae4c', 'hunter': '#a5743f', 'archaeology': '#b99a5c', 'farming': '#7fae3d', 'thieving': '#7a6a96', 'cartography': '#c2a25a', 'firemaking': '#d4702c', 'cooking': '#c98a3c', 'smithing': '#a4552f', 'fletching': '#6d8b52', 'crafting': '#a8794f', 'herblore': '#4f9a72', 'runecrafting': '#6a78c4', 'construction': '#96754a', 'attack': '#b0503c', 'strength': '#4f8a56', 'defence': '#5f7fae', 'hitpoints': '#c04848', 'ranged': '#7a9c3c', 'magic': '#5a68c8', 'prayer': '#d9c98a', 'slayer': '#8c3a5a'}
+
+
 def icons():
     J = {}
     I = lambda k, fn, **kw: J.__setitem__('items/' + k, icon(fn, **kw))
@@ -83,6 +86,9 @@ def icons():
     for k, (fn, ps) in G.uniques().items():
         I(k, fn, **pose[ps])
     goods(I)
+    for n, (k, c) in enumerate(CAPES.items()):
+        J['capes/' + k] = icon(lambda c=c, n=n: G.cape(c, '#e0b050', [(.23 * math.cos(a) * (1 if j % 2 else .45), .23 * math.sin(a) * (1 if j % 2 else .45)) for j, a in enumerate([i * math.pi / (4 + n % 3) for i in range(8 + 2 * (n % 3))])], None, n), rot=(0, 0, .3), tilt=.05)
+    J['capes/eternity'] = icon(lambda: G.cape('#f0e8d8', '#ffd870', [(.32 * math.cos(a) * (1 if j % 2 else .4), .32 * math.sin(a) * (1 if j % 2 else .4)) for j, a in enumerate([i * math.pi / 8 for i in range(16)])], '#80f0ff', 4), rot=(0, 0, .3), tilt=.05)
     return J
 
 
@@ -207,7 +213,7 @@ def goods(I):
     I('scroll', lambda: Q.scroll(), rot=(0, .15, .2))
 
 
-def figure(fn, turn=.25, tilt=.04, size=768, out=640, samples=40, pad=1.05, exposure=1.05, key='#ffe0b8', rim='#8fb4ff', bloom=.6, paint=3):
+def figure(fn, turn=.25, tilt=.04, size=640, out=512, samples=26, pad=1.05, exposure=1.05, key='#ffe0b8', rim='#8fb4ff', bloom=.6, paint=3):
     """A creature or person: lit from upper left, seen through a slightly low portrait lens, on a transparent background."""
     def job(path):
         reset()
@@ -244,6 +250,8 @@ def scenes():
     for k, s in B.bosses().items():
         J['monsters/' + k] = figure(s['fn'], s['turn'], s['tilt'], bloom=.75)
     for k, s in B.npcs().items():
+        J['people/' + k] = figure(s['fn'], s['turn'], s['tilt'], size=640, out=512)
+    for k, s in B.heroes().items():
         J['people/' + k] = figure(s['fn'], s['turn'], s['tilt'], size=640, out=512)
     for k, s in B.pets().items():
         J['pets/' + k] = figure(s['fn'], s['turn'], s['tilt'], size=400, out=288)

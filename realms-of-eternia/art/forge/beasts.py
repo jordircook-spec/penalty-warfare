@@ -1967,3 +1967,36 @@ def cloudray():
     g_ = group([p], rot=(-.75, 0, .3))
     tube(spline([(0, .55, 0), (.1, 1.0, .1), (-.1, 1.5, .25), (.15, 1.9, .2)], 24), lambda t: .06 * (1 - .9 * t), m, 8)
     eyes(.2, -.62, .12, .05, '#fff0a0', 5, False)
+
+
+# ------------------------------------------------------------------ the eight you can be
+def heroes():
+    """hooded, helmed or masked, so that anyone can be behind them"""
+    def robed(c, hood, eye, trim, props, w=1.0, b=1.0):
+        A = body(skin('#b8a898'), w, b, pose='cast', thin=True)
+        fingers(A, skin('#b8a898'), .022, .09)
+        robe(A, c, trim)
+        cowl(A, hood, eye, .36, trim)
+        props(A)
+        return A
+
+    def clad(under, props, w=1.0, b=1.0):
+        A = body(mat(under, 0, .8, bump=[('weave', 30, .3)]), w, b, pose='ready')
+        props(A)
+        return A
+
+    def jerkin(A, hide, s=.47):
+        put(G.tunic, (0, 0, 1.3), (0, 0, 0), (s, s * .98, .43), G.hide_mats(hide)[0], 1)
+
+    def look(A, c):
+        eyes(.09, A['top'].y - .26, A['top'].z + .18, .02, c, 5, False)
+    D = {}
+    D['hero_1'] = P_(lambda: robed('#7a6a48', '#8a7a54', '#ffdf90', '#b89040', lambda A: hold(A, lambda: G.staff(tier('bronze'), 'oak', 0), 1, (-.06, .06, 0), .7, (0, 0, .1))), .25)
+    D['hero_2'] = P_(lambda: clad('#4a4a38', lambda A: (jerkin(A, 'leather'), cowl(A, '#2f5a34', '#c8ffa0', .36, '#a08848'), cloak(A, '#2f5a34', 1.3, .2, 3), loin(A, '#3a2c1c', .5), bracer(A, tier('bronze')['m'], tier('bronze')['t']), hold(A, G.bow, 1, (0, .1, 0), .6, (0, 0, .1), 'yew', True))), .28)
+    D['hero_3'] = P_(lambda: robed('#2c4a8a', '#2c4a8a', '#a0d8ff', '#d8c070', lambda A: put(lambda: Q.charm('#7a2a20', '#ffc050', 'book'), tuple(A['hand'][0] + Vector((0, -.1, .1))), (-.4, 0, -.3), .26)), .24)
+    D['hero_4'] = P_(lambda: clad('#3c3438', lambda A: (helm_on(A, 'steel', 2, .35), plates(A, 'steel', 2), cloak(A, '#8a2420', 1.35, 0, 1), bracer(A, tier('steel')['m'], tier('steel')['t']), greave(A, tier('steel')['m'], tier('steel')['t']), loin(A, '#6a2420', .5), hold(A, G.sword, 1, (-.5, .35, 0), .55, (0, 0, .12), 'steel'), look(A, '#ffd890')), 1.05), .28)
+    D['hero_5'] = P_(lambda: clad('#2c4858', lambda A: (jerkin(A, 'wolfhide'), cowl(A, '#1f6a78', '#a0fff0', .36, '#c8a860'), cloak(A, '#1f6a78', 1.05, .3, 5), loin(A, '#e0d4b8', .45), hold(A, G.scimitar, 1, (-.5, .4, 0), .52, (0, 0, .05), 'steel'))), .3)
+    D['hero_6'] = P_(lambda: robed('#e4dcc8', '#ece4d0', '#ffe080', '#d8a840', lambda A: put(lambda: Q.charm('#ffe0a0', '#ffc850', 'lantern'), tuple(A['hand'][0] + Vector((0, -.14, .02))), (0, 0, 0), .26)), .22)
+    D['hero_7'] = P_(lambda: clad('#5a4636', lambda A: (jerkin(A, 'boarhide', .56), helm_on(A, 'bronze', 1, .36), loin(A, '#4a2c1c', .6), bracer(A, tier('bronze')['m'], tier('bronze')['t']), hold(A, G.warhammer, 1, (-.4, .3, 0), .58, (0, 0, .1), 'iron'), look(A, '#ffb060')), 1.2, 1.2), .25)
+    D['hero_8'] = P_(lambda: robed('#2a2236', '#241c30', '#d090ff', '#8a78b0', lambda A: (cloak(A, '#1c1628', 1.35, .5, 2), put(lambda: Q.charm('#a080ff', '#9050ff', 'shard'), tuple(A['hand'][0] + Vector((0, -.14, .2))), (0, 0, 0), .2))), .22)
+    return D

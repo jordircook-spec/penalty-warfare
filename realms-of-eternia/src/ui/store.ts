@@ -1,0 +1,283 @@
+/** The running game and everything the interface shares: the loop, saving, time away, messages and which page is open. */
+import type { VNode } from 'preact'
+import { useEffect, useState } from 'preact/hooks'
+import { play, setVolume, SKILL_SOUND, wake } from '../audio/sound'
+import { ACTIVITY, BY_SKILL } from '../data/activities'
+import { ITEMS } from '../data/items'
+import { ACHIEVEMENT, PET } from '../data/meta'
+import { MONSTER } from '../data/monsters'
+import { QUEST } from '../data/quests'
+import { SKILL } from '../data/skills'
+import { REGION } from '../data/world'
+import { Game, type GameEvent, type Ok, type Tally } from '../engine/game'
+import { LocalStore, pack, Saver, unpack } from '../engine/save'
+import { newSave, type Save } from '../engine/state'
+import { credit, serverTime } from '../engine/time'
+import type { Rarity } from '../engine/types'
+import { fmt, setShort } from './format'
+
+export interface Toast { id: number; tone: 'good' | 'bad' | 'plain' | 'gold'; text: string; icon?: string; sub?: string; rarity?: Rarity; big?: boolean; n?: number; key?: string }
+export interface Floater { id: number; on: 'foe' | 'me'; n: number; kind: string; x: number }
+export interface Feed { id: number; icon: string; text: string; tone?: string; at: number }
+
+export const app = {
+  g: null as unknown as Game,
+  saver: new Saver(new LocalStore()),
+  ready: false,
+  fresh: false,
+  page: 'home',
+  arg: '',
+  sheet: null as (() => VNode) | null,
+  toasts: [] as Toast[],
+  floaters: [] as Floater[],
+  feed: [] as Feed[],
+  gains: [] as { id: number; activity: string; text: string }[],
+  shake: 0,
+  away: null as Tally | null,
+  tickAt: 0,
+  recovered: false,
+  cloud: 'none' as 'none' | 'checking' | 'on' | 'error',
+  cloudAt: 0,
+  waiting: false,
+  otherTab: false,
+}
+let uid = 1
+const subs = new Set<() => void>()
+export const bump = () => { for (const f of subs) f() }
+export function useGame(): Game {
+  const [, set] = useState(0)
+  useEffect(() => { const f = () => set((x) => x + 1); subs.add(f); return () => { subs.delete(f) } }, [])
+  return app.g
+}
+
+// ---------------------------------------------------------------- moving about
+export function go(page: string, arg = '') {
+  const h = arg ? `${page}-${arg.replace(/_/g, '-')}` : page
+  app.sheet = null
+  if (location.hash.slice(1) !== h) { try { location.hash = h } catch { /* some frames refuse */ } }
+  route(page, arg)
+}
+export function route(page: string, arg: string) {
+  const moved = app.page !== page || app.arg !== arg
+  if (moved) app.sheet = null
+  app.page = page
+  app.arg = arg
+  if (moved) requestAnimationFrame(() => { document.getElementById('main')?.scrollTo(0, 0) })
+  bump()
+}
+export function readHash() { const h = decodeURIComponent(location.hash.slice(1)); if (!h) return; const i = h.indexOf('-'); route(i < 0 ? h : h.slice(0, i), i < 0 ? '' : h.slice(i + 1).replace(/-/g, '_')) }
+export const open = (f: () => VNode) => { app.sheet = f; bump() }
+export const close = () => { app.sheet = null; bump() }
+
+// ---------------------------------------------------------------- messages
+export function toast(t: Omit<Toast, 'id'>) {
+  if (t.key) { const old = app.toasts.find((x) => x.key === t.key); if (old) { old.n = (old.n ?? 1) + (t.n ?? 1); old.text = t.text; bump(); return } }
+  const x = { ...t, id: uid++ }
+  app.toasts = [...app.toasts.slice(-3), x]
+  setTimeout(() => { app.toasts = app.toasts.filter((y) => y !== x); bump() }, t.big ? 5200 : 3200)
+  bump()
+}
+const note = (icon: string, text: string, tone?: string) => { app.feed = [{ id: uid++, icon, text, tone, at: Date.now() }, ...app.feed].slice(0, 24) }
+/** runs a game action, and says why when it is refused */
+export function act(r: Ok, sound = 'tap'): boolean {
+  if (r.ok) play(sound)
+  else { play('bad'); toast({ tone: 'bad', text: r.why, key: r.why }) }
+  bump()
+  return r.ok
+}
+export const unlocksAt = (skill: string, level: number) => (BY_SKILL[skill] ?? []).filter((a) => a.level === level)
+
+function hear(e: GameEvent) {
+  const s = app.g.s
+  switch (e.type) {
+    case 'level': {
+      play('level')
+      const u = unlocksAt(e.skill, e.level)
+      toast({ tone: 'gold', big: true, icon: `skills/${e.skill}`, text: `${SKILL[e.skill].name} ${e.level}`, sub: e.level === 99 ? 'Mastered. A cape of accomplishment is in your bank.' : u.length ? `Now open: ${u.slice(0, 3).map((a) => a.name).join(', ')}${u.length > 3 ? ` and ${u.length - 3} more` : ''}` : undefined })
+      note(`skills/${e.skill}`, `${SKILL[e.skill].name} reached level ${e.level}`, 'gold')
+      break
+    }
+    case 'mastery':
+      if (e.level % 10 === 0 || e.level === 99) { play('mastery'); toast({ tone: 'plain', icon: ACTIVITY[e.activity].icon, text: `${ACTIVITY[e.activity].name}: mastery ${e.level}`, key: `m${e.activity}` }) }
+      break
+    case 'item': {
+      const d = ITEMS[e.item]
+      if (e.rare) { play('rare'); toast({ tone: 'gold', big: true, icon: d.icon, text: d.name, sub: e.first ? 'Rare find, and the first in your collection' : 'Rare find', rarity: d.rarity }); note(d.icon, `Rare find: ${d.name}`, d.rarity) }
+      else if (e.first && d.type !== 'resource') note(d.icon, `First ${d.name}`, d.rarity)
+      break
+    }
+    case 'toast': if (s.settings.toasts || e.tone !== 'plain') toast({ tone: e.tone, text: e.text, icon: e.icon, key: e.text }); break
+    case 'achievement': { const a = ACHIEVEMENT[e.id]; play('mastery'); toast({ tone: 'gold', icon: a.icon, text: a.name, sub: `Achievement · ${a.text}` }); note(a.icon, `Achievement: ${a.name}`, 'gold'); break }
+    case 'quest': { const q = QUEST[e.id]; if (e.what === 'done') { play('quest'); note(`people/${q.giver}`, `Quest finished: ${q.name}`, 'gold') } else toast({ tone: 'plain', icon: `people/${q.giver}`, text: q.name, sub: 'Next step ready' }); break }
+    case 'pet': { const p = PET[e.id]; play('rare'); toast({ tone: 'gold', big: true, icon: p.icon, text: p.name, sub: 'A new companion has decided to follow you', rarity: p.rarity }); note(p.icon, `${p.name} joined you`, p.rarity); break }
+    case 'secret': { const x = REGION[e.region].secrets.find((y) => y.id === e.id)!; play('quest'); toast({ tone: 'gold', big: true, icon: `regions/${e.region}`, text: `Discovered: ${x.name}`, sub: x.reward?.text ?? x.text }); note(`regions/${e.region}`, `Discovered ${x.name}`, 'gold'); break }
+    case 'region': if (e.id !== 'hearthmere') { toast({ tone: 'gold', big: true, icon: `regions/${e.id}`, text: REGION[e.id].name, sub: 'A new region is open to you' }); note(`regions/${e.id}`, `${REGION[e.id].name} is open`, 'gold') } break
+    case 'boss': { const m = MONSTER[e.id]; note(m.art, `Defeated ${m.name}${e.best ? ', a personal best' : ''}`, 'gold'); if (e.best && s.kills[e.id] > 1) toast({ tone: 'gold', icon: m.art, text: `${m.name}: best time ${(e.ms / 1000).toFixed(1)}s` }); break }
+    case 'opened': break
+    case 'done': {
+      const a = ACTIVITY[e.activity]
+      if (app.page === 'skill' || app.page === 'home') play(e.ok ? SKILL_SOUND[a.skill] ?? 'tap' : 'miss')
+      if (app.page === 'skill' && app.arg === a.skill) {
+        const text = e.ok ? (e.items[0] ? `+${fmt(e.items[0].n)}` : `+${fmt(e.xp)} XP`) : 'Failed'
+        const f = { id: uid++, activity: e.activity, text }
+        app.gains = [...app.gains.slice(-4), f]
+        setTimeout(() => { app.gains = app.gains.filter((x) => x !== f) }, 1100)
+      }
+      break
+    }
+    case 'hit': {
+      if (app.page !== 'combat') break
+      play(e.kind === 'miss' ? 'miss' : e.kind === 'block' ? 'block' : e.kind === 'heal' ? 'eat' : e.kind === 'special' ? 'special' : e.kind === 'crit' ? 'crit' : e.kind === 'dot' ? '' : e.on === 'foe' ? 'hit' : 'hurt', 70)
+      const f = { id: uid++, on: e.on, n: e.n, kind: e.kind, x: 20 + Math.random() * 60 }
+      app.floaters = [...app.floaters.slice(-9), f]
+      setTimeout(() => { app.floaters = app.floaters.filter((x) => x !== f) }, 1000)
+      if (e.kind === 'ability' || e.kind === 'special' || e.kind === 'crit') app.shake = performance.now()
+      break
+    }
+    case 'defeat': play('death'); toast({ tone: 'bad', big: true, icon: 'items/bones', text: 'You were defeated', sub: `by ${e.by}. You wake up sore, but alive.` }); break
+    case 'stop': toast({ tone: 'plain', text: e.reason, key: e.reason }); note('items/scroll', e.reason); break
+  }
+  for (const f of heard) f(e)
+}
+/** pages that want to react to events themselves */
+export const heard = new Set<(e: GameEvent) => void>()
+
+// ---------------------------------------------------------------- time
+let srv0: number | undefined, p0 = 0
+const serverNow = () => (srv0 === undefined ? undefined : srv0 + performance.now() - p0)
+const AWAY = 60_000
+let timer = 0, savedAt = 0, drawnAt = 0
+
+function use(save: Save) {
+  app.g = new Game(save)
+  app.g.on(hear)
+  setShort(save.settings.numbers === 'short')
+  setVolume(save.settings.sound)
+  document.documentElement.classList.toggle('still', !save.settings.motion)
+  document.documentElement.classList.toggle('large', save.settings.big)
+}
+export function applySettings() { const s = app.g.s.settings; setShort(s.numbers === 'short'); setVolume(s.sound); wake(); document.documentElement.classList.toggle('still', !s.motion); document.documentElement.classList.toggle('large', s.big); bump() }
+
+async function catchUp() {
+  if (app.waiting) return
+  app.waiting = true
+  const t = await serverTime()
+  if (t !== undefined) { srv0 = t; p0 = performance.now() }
+  const s = app.g.s, now = Date.now()
+  const c = credit({ last: s.last, lastServer: s.lastServer }, now, serverNow())
+  if (c.ms > 0) {
+    const r = app.g.away(c.ms)
+    if (c.ms > 2 * AWAY && (r.actions || Object.keys(r.kills).length || r.ready.length || r.stop)) app.away = r
+  }
+  if (c.suspicious) toast({ tone: 'plain', text: 'Your device clock moved, so only real time was counted.' })
+  s.last = now
+  app.waiting = false
+  saveNow()
+  bump()
+}
+function tick() {
+  const g = app.g
+  if (!app.ready || app.waiting || app.otherTab) return
+  const now = Date.now(), dt = now - g.s.last
+  if (dt > AWAY || dt < -1000) { void catchUp(); return }
+  if (dt > 0) { g.advance(dt); g.s.last = now }
+  app.tickAt = performance.now()
+  if (document.hidden) { if (now - savedAt > 60_000) saveNow(); return }
+  if (app.tickAt - drawnAt > 230) { drawnAt = app.tickAt; bump() }
+  if (now - savedAt > 15_000) saveNow()
+}
+export function saveNow() {
+  if (!app.g || app.otherTab || app.fresh) return
+  savedAt = Date.now()
+  const n = serverNow()
+  if (n !== undefined) app.g.s.lastServer = n
+  app.saver.save(app.g.s, savedAt)
+  void cloudSave()
+}
+/** how far the current action has got, smooth between ticks */
+export const since = () => (app.waiting ? 0 : Math.min(400, performance.now() - app.tickAt))
+
+// ---------------------------------------------------------------- saves that follow the player, where the host offers them
+interface Doc { get(): Promise<{ exists: boolean; data(): Record<string, unknown>; metadata?: { fromCache?: boolean } }>; set(x: Record<string, unknown>): Promise<unknown> }
+let doc: Doc | null = null
+let cloudBusy = false
+type Claude = { use?: (n: string) => Promise<unknown> }
+async function cloudOpen(): Promise<Save | null> {
+  const c = (window as unknown as { claude?: Claude }).claude
+  if (!c?.use) return null
+  app.cloud = 'checking'
+  try {
+    const [db, user] = (await Promise.race([Promise.all([c.use('db'), c.use('user')]), new Promise((r) => setTimeout(() => r([null, null]), 8000))])) as [{ doc(p: string): Doc } | null, { id(): Promise<string | null> } | null]
+    const id = await user?.id()
+    if (!db || !id) { app.cloud = 'none'; return null }
+    const d = db.doc(`data/users/${id}/save`)
+    const snap = await d.get()
+    if (snap.metadata?.fromCache) { app.cloud = 'error'; return null }
+    doc = d
+    app.cloud = 'on'
+    return snap.exists ? unpack(String(snap.data().text ?? '')) : null
+  } catch { app.cloud = 'error'; return null }
+}
+async function cloudSave(force = false) {
+  if (!doc || cloudBusy || app.fresh || (!force && Date.now() - app.cloudAt < 60_000)) return
+  cloudBusy = true
+  try { await doc.set({ text: pack(app.g.s), at: app.g.s.last, name: app.g.s.name, total: app.g.total() }); app.cloudAt = Date.now(); app.cloud = 'on' } catch { app.cloud = 'error' }
+  cloudBusy = false
+}
+
+// ---------------------------------------------------------------- starting
+export async function boot() {
+  const { save, recovered } = app.saver.load()
+  app.recovered = recovered && !!save
+  const hot = (window as unknown as { claude?: { hot?: { data?: { page?: string; arg?: string }; snapshot(f: () => unknown): void } } }).claude?.hot
+  hot?.snapshot(() => { saveNow(); return { page: app.page, arg: app.arg } })
+  use(save ?? newSave('Adventurer', Date.now()))
+  app.fresh = !save
+  if (hot?.data?.page) route(hot.data.page, hot.data.arg ?? '')
+  else readHash()
+  if (save) await catchUp()
+  app.ready = true
+  app.tickAt = performance.now()
+  bump()
+  const cloud = await cloudOpen()
+  if (cloud && cloud.last > (app.fresh ? 0 : app.g.s.last) + 5000) { use(cloud); app.fresh = false; await catchUp() }
+  bump()
+}
+export function begin(name: string, look: number) {
+  app.g.s.name = name.trim().slice(0, 20) || 'Adventurer'
+  app.g.s.look.skin = look
+  app.g.s.last = Date.now()
+  app.fresh = false
+  app.g.startQuest('main_1')
+  saveNow()
+  bump()
+}
+export function loadInto(s: Save) { use(s); app.fresh = false; app.g.s.last = Date.now(); app.saver.save(app.g.s); void cloudSave(true); app.away = null; go('home') }
+export function restart() { app.saver.wipe(); use(newSave('Adventurer', Date.now())); app.fresh = true; app.feed = []; go('home') }
+
+export function start() {
+  timer = window.setInterval(tick, 100)
+  void timer
+  addEventListener('hashchange', readHash)
+  addEventListener('pointerdown', wake, { passive: true })
+  addEventListener('keydown', (e) => { wake(); if (e.key === 'Escape') { if (app.away) app.away = null; close() } })
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); else tick() })
+  addEventListener('pagehide', () => saveNow())
+  // two tabs would fight over one save: the newest one plays, the other waits
+  try {
+    const ch = new BroadcastChannel('eternia'), me = Math.random()
+    ch.postMessage(me)
+    ch.onmessage = (e) => { if (e.data !== me) { if (!app.otherTab) saveNow(); app.otherTab = true; bump() } }
+  } catch { /* old browser: nothing to coordinate */ }
+}
+
+// ---------------------------------------------------------------- bars that move every frame
+type Live = { el: HTMLElement; f: () => number }
+const lives = new Set<Live>()
+let running = false
+function frame() {
+  if (!lives.size) { running = false; return }
+  if (!document.hidden) for (const l of lives) { const p = Math.max(0, Math.min(1, l.f())); l.el.style.transform = `scaleX(${p.toFixed(4)})` }
+  requestAnimationFrame(frame)
+}
+export function live(el: HTMLElement, f: () => number) { const l = { el, f }; lives.add(l); if (!running) { running = true; requestAnimationFrame(frame) } return () => { lives.delete(l) } }
