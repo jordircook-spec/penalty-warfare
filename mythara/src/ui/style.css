@@ -272,6 +272,7 @@ div.empty:not(.rowcard):not(.plot){display:grid;justify-items:center;text-align:
 @keyframes fade{from{opacity:0}}@keyframes up{from{transform:translateY(40px);opacity:0}}@keyframes drop{from{transform:translateY(-24px);opacity:0}}@keyframes open{from{transform:scale(.5)}}@keyframes pop{from{transform:translateY(-60px) scale(.3);opacity:0}}
 
 @media(max-width:420px){.skillcard{padding:9px 8px}.skillcard .art{width:46px!important;height:46px!important}.head .over{padding-top:58px}.acts,.acts.wide{grid-template-columns:repeat(2,minmax(0,1fr))}.skillgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.tools .search{flex-basis:100%}}
 @media(min-width:620px){.pin span{display:block}.veil{align-items:center}.sheet{border-radius:14px;border-bottom:1px solid var(--line2);max-height:88%}.ready{grid-template-columns:1fr 1fr 2fr}.stances{grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}.ready .stances{grid-column:auto}}
 @media(min-width:900px){
   nav.side{display:flex;flex-direction:column;width:246px;flex:none;background:linear-gradient(#1b1713,#13100e);border-right:1px solid var(--line2);height:100%}
@@ -322,7 +323,7 @@ html.still *,html.still *::before{animation:none!important;transition:none!impor
 /* plans, finding things and the rest */
 .plan{list-style:none;margin:.6em 0;padding:0;display:grid;gap:6px;counter-reset:p}.plan button{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#17130f}.plan button::before{counter-increment:p;content:counter(p);min-width:1.2em;font:700 .95rem/1 var(--serif);color:var(--gold)}.plan span{flex:1;display:grid;line-height:1.2;min-width:0}.plan i{color:var(--dim);white-space:nowrap}.plan .shut button{border-color:#7a3b2c;background:#241511}.plan .shut small{color:#e3a888}
 .planrow{border-color:#7a6230!important;background:linear-gradient(#2d2517,#1c1712)!important}
-input[type=search]{background:#0d0b0a;border:1px solid var(--line2);border-radius:8px;padding:10px 12px;min-height:48px;font-size:1.06rem;width:100%}.found{margin-top:10px}
+input[type=search]:not(.search input){background:#0d0b0a;border:1px solid var(--line2);border-radius:8px;padding:10px 12px;min-height:48px;font-size:1.06rem;width:100%}.found{margin-top:10px}
 .finder{display:none}kbd{font:700 .8rem/1 var(--sans);padding:3px 7px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;background:#17130f;color:var(--dim)}
 .top .row{margin:0;gap:6px}
 .luck{margin-left:5px;padding:1px 5px;border-radius:5px;background:#2f4a22;color:#c5ef9f;font-weight:700;font-size:.8em}

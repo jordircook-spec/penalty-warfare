@@ -22,7 +22,7 @@ await Promise.all(SHOTS.map(async ([name, save, at, steps, keep]) => {
   await p.goto(`${url}#${at}`); await p.waitForTimeout(1500)
   if (!keep) await p.evaluate(() => document.querySelector('.away .btn')?.click())
   for (const s of steps) await (typeof s === 'number' ? p.waitForTimeout(s) : s(p))
-  await p.waitForTimeout(600)
+  await p.waitForLoadState('networkidle'); await p.waitForTimeout(900)
   await p.evaluate(() => { for (const t of document.querySelectorAll('.toasts')) t.style.display = 'none' })
   await p.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 88 }); await c.close()
 }))
