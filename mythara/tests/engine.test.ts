@@ -3,7 +3,10 @@ import { ACTIVITIES, ACTIVITY } from '../src/data/activities'
 import { ITEMS } from '../src/data/items'
 import { MONSTERS } from '../src/data/monsters'
 import { QUESTS } from '../src/data/quests'
-import { validate } from '../src/data/registry'
+import { MOD_KEYS, validate } from '../src/data/registry'
+import { LETTERS } from '../src/data/letters'
+import { SKY, SKY_STARS, skyAt } from '../src/data/sky'
+import { plan } from '../src/engine/plan'
 import { SKILL_IDS } from '../src/data/skills'
 import { DUNGEONS } from '../src/data/world'
 import { Game, HOUR } from '../src/engine/game'
@@ -303,5 +306,170 @@ describe('best gear', () => {
     g.give('bronze_sword', 1); g.give('bronze_helm', 1)
     expect(g.equipBest('magic')).toBe(false); expect(g.s.equip).toEqual({})
     expect(g.equipBest('melee')).toBe(true); expect(g.s.equip.weapon).toBe('bronze_sword'); expect(g.s.equip.head).toBe('bronze_helm')
+  })
+})
+
+describe('the sky', () => {
+  it('is drawn properly, and every line joins two of its stars', () => {
+    expect(SKY).toHaveLength(12)
+    for (const c of SKY) {
+      for (const [a, b] of c.lines) { expect(c.stars[a], c.id).toBeDefined(); expect(c.stars[b], c.id).toBeDefined() }
+      for (let i = 0; i < c.stars.length; i++) expect(c.lines.some((l) => l.includes(i)), `${c.id} star ${i} is joined`).toBe(true)
+      expect(Object.keys(c.mods).filter((k) => !MOD_KEYS.has(k)), c.id).toEqual([])
+    }
+  })
+  it('drops a star for every half hour at work, watched or not, and none while idle', () => {
+    const live = fresh(), gone = fresh(), idle = fresh()
+    for (const g of [live, gone]) g.start({ kind: 'skill', id: ACTIVITIES.find((a) => a.skill === 'woodcutting' && a.level === 1)!.id })
+    for (let i = 0; i < 120; i++) live.advance(60_000)
+    const t = gone.away(2 * HOUR)
+    idle.advance(2 * HOUR)
+    expect(live.s.sky.found).toBe(4)
+    expect(gone.s.sky.found).toBe(4)
+    expect(t.stars).toBe(4)
+    expect(idle.s.sky.found).toBe(0)
+  })
+  it('lets a falling star be caught once, in time', () => {
+    const g = fresh()
+    expect(g.catchStar().ok).toBe(false)
+    g.s.sky.fell = g.s.clock
+    expect(g.catchStar().ok).toBe(true)
+    expect(g.catchStar().ok).toBe(false)
+    g.s.sky.fell = g.s.clock
+    g.advance(60_000)
+    expect(g.catchStar().ok).toBe(false)
+    expect(g.s.sky.found).toBe(1)
+  })
+  it('gives each constellation’s bonus when it is whole, and something else once the sky is', () => {
+    const g = fresh(), was = g.mod('xp.gathering')
+    expect(g.light().ok).toBe(false)
+    g.s.sky.found = SKY_STARS + 3
+    g.light(SKY[0].stars.length - 1)
+    expect(g.mod('xp.gathering')).toBe(was)
+    g.light()
+    expect(g.mod('xp.gathering')).toBe(was + 3)
+    g.light(1000)
+    expect(g.s.sky.lit).toBe(SKY_STARS)
+    expect(g.s.sky.found).toBe(0)
+    expect(g.count('star_fragment')).toBe(3)
+    expect(g.s.stats.constellations).toBe(12)
+    expect(g.s.achieved.sky_4).toBeDefined()
+    expect(skyAt(SKY_STARS)).toEqual({ done: 12, into: 0, now: undefined })
+  })
+})
+describe('letters', () => {
+  it('turn up once a region is known well enough, with two stars each', () => {
+    const g = fresh()
+    g.surveyed('whisperwood', 1)
+    expect(g.s.letters).toEqual({})
+    for (const l of LETTERS) for (let i = 0; i < 4000 && g.surveyPct(l.region) < 30; i++) g.surveyed(l.region, 5)
+    g.check()
+    expect(Object.keys(g.s.letters)).toHaveLength(8)
+    expect(g.s.sky.found).toBe(16)
+    g.check()
+    expect(g.s.sky.found).toBe(16)
+  })
+})
+describe('luck', () => {
+  it('climbs to three times as good for what should have been found, and is spent when it is', () => {
+    const g = fresh(), d = { item: 'talent_star', min: 1, max: 1, odds: 1000, rare: true }
+    const base = g.dropOdds(d)
+    g.s.dry.talent_star = 0.9
+    expect(g.dropOdds(d)).toBe(base)
+    g.s.dry.talent_star = 2
+    expect(g.dropOdds(d)).toBeCloseTo(base / 2)
+    g.s.dry.talent_star = 50
+    expect(g.dropOdds(d)).toBeCloseTo(base / 3)
+    let n = 0
+    while (!g.count('talent_star') && n++ < 5000) g.rollDrops([d], 0, [])
+    expect(g.s.dry.talent_star).toBeUndefined()
+    // nobody is left dry for long: the unluckiest of 300 heroes
+    let worst = 0
+    for (let s = 1; s <= 300; s++) { const h = fresh(s); let k = 0; while (!h.count('talent_star')) { h.rollDrops([{ ...d, odds: 200 }], 0, []); k++ } worst = Math.max(worst, k) }
+    expect(worst).toBeLessThan(200 * 5)
+  })
+})
+describe('selling on sight', () => {
+  it('turns finds into gold, but never the first or anything rare', () => {
+    const g = fresh(), id = ACTIVITY['mining.copper']?.outputs?.[0][0] ?? 'copper_ore'
+    g.gain(id, 1)
+    expect(g.count(id)).toBe(1)
+    expect(g.toggleJunk(id).ok).toBe(true)
+    expect(g.count(id)).toBe(0)
+    const gold = g.s.gold
+    g.gain(id, 5)
+    expect(g.count(id)).toBe(0)
+    expect(g.s.gold).toBe(gold + 5 * g.sellPrice(id))
+    expect(g.s.log[id]).toBe(6)
+    g.gain(id, 1, true)
+    expect(g.count(id)).toBe(1)
+    g.toggleJunk(id)
+    g.gain(id, 2)
+    expect(g.count(id)).toBe(3)
+  })
+})
+describe('plans', () => {
+  it('order the steps, use what is in the bank and go back to what was underway', () => {
+    const g = maxed()
+    const chop = ACTIVITIES.find((a) => a.skill === 'woodcutting')!.id
+    g.start({ kind: 'skill', id: chop })
+    const p = plan(g, 'steel_platebody', 1)
+    expect(p.ok, JSON.stringify([p.missing, p.steps.map((s) => s.why)])).toBe(true)
+    expect(p.steps[p.steps.length - 1].item).toBe('steel_platebody')
+    const at = (i: string) => p.steps.findIndex((s) => s.item === i)
+    expect(at('steel_bar')).toBeGreaterThan(-1)
+    for (const [i] of ACTIVITY[p.steps[at('steel_bar')].a.id].inputs!) if (at(i) >= 0) expect(at(i)).toBeLessThan(at('steel_bar'))
+    g.give('steel_bar', 100)
+    expect(plan(g, 'steel_platebody', 1).steps).toHaveLength(1)
+    g.take('steel_bar', 100)
+    const have = g.count('steel_platebody')
+    expect(g.startPlan('steel_platebody', 3).ok).toBe(true)
+    expect(g.queueUsed()).toBeLessThanOrEqual(g.queueSlots())
+    g.away(12 * HOUR)
+    expect(g.count('steel_platebody')).toBe(have + 3)
+    expect(g.s.plan).toBeNull()
+    expect(g.s.task?.id).toBe(chop)
+  })
+  it('stopping gives the plan up and leaves nothing of it behind', () => {
+    const g = maxed()
+    g.startPlan('steel_platebody', 1)
+    g.enqueue({ kind: 'skill', id: ACTIVITIES[0].id })
+    g.halt()
+    expect(g.s.plan).toBeNull()
+    expect(g.s.queue.some((q) => q.plan)).toBe(false)
+    expect(g.s.queue).toHaveLength(1)
+  })
+  it('can be worked out for everything that is made, and carried out', () => {
+    const made = [...new Set(ACTIVITIES.flatMap((a) => (a.outputs ?? []).map(([i]) => i)))]
+    const bad: string[] = []
+    let ran = 0
+    for (const id of made) {
+      const g = maxed()
+      g.s.gold = 1e9
+      const p = plan(g, id, 1)
+      if (!p.steps.length && !p.buy.length) { bad.push(`${id}: empty`); continue }
+      if (!p.ok) { if (!p.missing.length && !p.steps.some((s) => s.why)) bad.push(`${id}: refused without a reason`); continue }
+      const was = g.count(id)
+      if (!g.startPlan(id, 1).ok) { bad.push(`${id}: would not start`); continue }
+      g.advance(Math.min(200 * HOUR, p.ms * 4 + HOUR))
+      ran++
+      if (g.count(id) < was + 1 && !(g.s.log[id] > 0)) bad.push(`${id}: ${g.count(id)} after ${Math.round(p.ms / 60000)} min, task ${g.s.task?.id}`)
+    }
+    expect(bad).toEqual([])
+    expect(ran).toBeGreaterThan(200)
+  }, 60_000)
+})
+describe('older saves', () => {
+  it('gain the new parts without losing anything', () => {
+    const g = maxed(), s = JSON.parse(JSON.stringify(g.s))
+    for (const k of ['sky', 'dry', 'junk', 'letters', 'page', 'plan']) delete s[k]
+    const r = repair(s)
+    expect(r.sky).toEqual({ t: 0, found: 0, lit: 0, fell: -1 })
+    expect(r.plan).toBeNull()
+    expect(r.xp).toEqual(g.s.xp)
+    const h = new Game(r)
+    h.start({ kind: 'skill', id: ACTIVITIES[0].id })
+    h.advance(HOUR)
+    expect(h.s.sky.found).toBeGreaterThanOrEqual(2)
   })
 })

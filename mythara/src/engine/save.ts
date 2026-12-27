@@ -8,6 +8,7 @@ import { ITEMS } from '../data/items'
 import '../data/capes'
 import '../data/legends'
 import { ACHIEVEMENT, PET, ROOM, TALENT } from '../data/meta'
+import { LETTER } from '../data/letters'
 import { MONSTER } from '../data/monsters'
 import { PRAYER, SPELL } from '../data/magic'
 import { QUEST } from '../data/quests'
@@ -114,6 +115,13 @@ export function repair(raw: unknown): Save {
   s.expeditions = s.expeditions.filter((e) => EXPEDITION[e.id])
   s.trophies = s.trophies.filter((id) => item(id) && s.log[id])
   if (s.contract && !MONSTER[s.contract.monster]) s.contract = null
+  const sky = obj(r.sky)
+  s.sky = { t: num(sky.t, 0, 1e9, 0), found: Math.floor(num(sky.found, 0, 1e6, 0)), lit: Math.floor(num(sky.lit, 0, 1e6, 0)), fell: num(sky.fell, -1, 1e14, -1) }
+  s.dry = counts(r.dry, item, 1e6)
+  s.junk = counts(r.junk, item) as Save['junk']
+  s.letters = counts(r.letters, (id) => id in LETTER)
+  s.page = typeof r.page === 'string' ? r.page.slice(0, 600) : ''
+  if (s.plan && (!ITEMS[s.plan.item] || !(s.plan.n > 0))) s.plan = null
   const real = (t: Save['task']) => !!t && (t.kind === 'skill' ? t.id in ACTIVITY : t.kind === 'dungeon' ? t.id in DUNGEON : t.id in MONSTER)
   s.queue = s.queue.filter(real)
   if (!real(s.task) || (s.task!.kind !== 'skill') !== !!s.fight || (s.fight?.foe && !MONSTER[s.fight.foe.id])) { s.task = null; s.fight = null }

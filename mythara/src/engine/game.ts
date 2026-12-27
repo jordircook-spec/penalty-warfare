@@ -11,12 +11,15 @@ import { REGION, REGIONS, SHOP, UPGRADE, EXPEDITION, EXPEDITION_SLOTS, surveyNee
 import { OPENABLES } from '../data/loot'
 import { MONSTER, MONSTERS, BOSSES } from '../data/monsters'
 import { QUEST, QUESTS } from '../data/quests'
+import { SKY, SKY_STARS, STAR_EVERY, STAR_FLIGHT, skyAt } from '../data/sky'
+import { LETTERS, LETTER_AT, LETTER_STARS } from '../data/letters'
 import { Rng, hash } from './rng'
 import type { Activity, Drop, Mods, Objective, Quest, Requirement, SkillId, Slot, Style } from './types'
 import { newSave, type Save, type Task, type DailyTask } from './state'
 import { levelFor, masteryFor, masteryLevelFor, MAX_LEVEL, TOP_LEVEL } from './xp'
 import * as combat from './combat'
 import { dailyTasks, weeklyTasks } from './dailies'
+import { plan } from './plan'
 
 export type GameEvent =
   | { type: 'level'; skill: SkillId; level: number }
@@ -34,11 +37,15 @@ export type GameEvent =
   | { type: 'done'; activity: string; ok: boolean; items: { item: string; n: number }[]; xp: number }
   | { type: 'defeat'; by: string }
   | { type: 'stop'; reason: string }
+  | { type: 'star' }
+  | { type: 'constellation'; id: string }
+  | { type: 'letter'; id: string }
+  | { type: 'foe'; id: string }
 
 /** what happened while you were away */
 export interface Tally {
   ms: number; credited: number; items: Record<string, number>; used: Record<string, number>; xp: Partial<Record<SkillId, number>>; from: Partial<Record<SkillId, number>>
-  gold: number; kills: Record<string, number>; rare: string[]; achievements: string[]; pets: string[]; mastery: number; actions: number; fails: number; deaths: number; stop?: string; ready: string[]; secrets: string[]; doing?: string
+  gold: number; kills: Record<string, number>; rare: string[]; achievements: string[]; pets: string[]; mastery: number; actions: number; fails: number; deaths: number; stop?: string; ready: string[]; secrets: string[]; stars?: number; doing?: string
 }
 export type Ok = { ok: true } | { ok: false; why: string }
 const yes: Ok = { ok: true }
@@ -179,6 +186,7 @@ export class Game {
       if (s.ward && s.fight.ward > 0) add(SPELL[s.ward]?.mods)
     }
     add({ rare: s.trophies.length * 0.5 })
+    for (let i = skyAt(s.sky.lit).done; i-- > 0;) add(SKY[i].mods)
     return (this.bag = m)
   }
   mod(...keys: string[]) { const m = this.mods(); let t = 0; for (const k of keys) t += m[k] ?? 0; return t }
@@ -291,6 +299,24 @@ export class Game {
     this.emit({ type: 'item', item: id, n, rare, first })
     this.version++
     return true
+  }
+  /** something found or made: into the bank, or straight to the shop if you have said so */
+  gain(id: string, n: number, rare = false) {
+    if (!this.s.junk[id] || rare || !this.s.log[id]) return this.give(id, n, rare)
+    this.s.log[id] += n
+    this.gold(this.sellPrice(id) * n)
+    this.stat('junked', n)
+    return true
+  }
+  /** sell on sight, on or off */
+  toggleJunk(id: string): Ok {
+    if (this.s.junk[id]) { delete this.s.junk[id]; this.touch(); return yes }
+    if (ITEMS[id].untradeable || ITEMS[id].type === 'relic') return no('Nobody would buy that')
+    if (this.s.locked[id]) return no('Unlock it first')
+    this.s.junk[id] = 1
+    if (this.count(id) > 0) return this.sell(id, this.count(id))
+    this.touch()
+    return yes
   }
   take(id: string, n: number): boolean {
     const have = this.s.bank[id] ?? 0
@@ -547,12 +573,13 @@ export class Game {
     if (a.gold && a.gold[0] < 0) n = Math.min(n, Math.floor(this.s.gold / -a.gold[0]))
     return n
   }
-  start(task: { kind: Task['kind']; id: string; goal?: number }): Ok {
+  start(task: { kind: Task['kind']; id: string; goal?: number; until?: Task['until']; plan?: string }): Ok {
     const c = this.validate(task)
     if (!c.ok) return c
     this.stop()
+    if (!task.plan && this.s.plan && !this.s.queue.some((q) => q.plan)) this.s.plan = null
     if (task.kind === 'dungeon') { const d = DUNGEON[task.id]; if (d.key) this.take(d.key, 1) }
-    this.s.task = { kind: task.kind, id: task.id, goal: task.goal ?? 0, done: 0, t: 0 }
+    this.s.task = { kind: task.kind, id: task.id, goal: task.goal ?? 0, done: 0, t: 0, ...(task.until && { until: task.until }), ...(task.plan && { plan: task.plan }) }
     if (task.kind !== 'skill') combat.begin(this)
     this.dirty()
     return yes
@@ -578,14 +605,16 @@ export class Game {
     if (this.s.hp < this.maxHp() * 0.1 && !this.s.food.some(Boolean)) return no('You are too hurt to fight. Rest or eat first')
     return yes
   }
+  /** the whole of a plan takes one place */
+  queueUsed() { const q = this.s.queue; return q.filter((x) => !x.plan).length + (q.some((x) => x.plan) ? 1 : 0) }
   enqueue(task: { kind: Task['kind']; id: string; goal?: number }): Ok {
-    if (this.s.queue.length >= this.queueSlots()) return no('Your queue is full')
+    if (this.queueUsed() >= this.queueSlots()) return no('Your queue is full')
     this.s.queue.push({ kind: task.kind, id: task.id, goal: task.goal ?? 0, done: 0, t: 0 })
     if (!this.s.task) this.next()
     this.touch()
     return yes
   }
-  unqueue(i: number) { this.s.queue.splice(i, 1); this.touch() }
+  unqueue(i: number) { this.s.queue.splice(i, 1); if (!this.s.queue.some((q) => q.plan) && !this.s.task?.plan) this.s.plan = null; this.touch() }
   stop(reason?: string) {
     if (!this.s.task) return
     this.s.task = null
@@ -593,15 +622,98 @@ export class Game {
     if (reason) { if (this.tally) this.tally.stop = reason; this.emit({ type: 'stop', reason }) }
     this.dirty()
   }
+  /** about how many of something one go gives */
+  yieldOf(a: Activity, item: string) { const o = a.outputs?.find(([i]) => i === item); return o ? ((o[1] + (o[2] ?? o[1])) / 2) * (this.rate(a).success / 100) : 1 }
+  dropPlan() { const on = !!this.s.task?.plan; this.s.queue = this.s.queue.filter((q) => !q.plan); this.s.plan = null; if (on) this.next(); this.touch() }
+  promote(i: number) { const q = this.s.queue, [x] = q.splice(i, 1); if (x) q.splice(q.findIndex((y) => !y.plan) < 0 ? q.length : q.filter((y) => y.plan).length, 0, x); this.touch() }
+  /** stopping by hand also drops the plan it belonged to */
+  halt() { if (this.s.task?.plan) { this.s.queue = this.s.queue.filter((q) => !q.plan); this.s.plan = null } this.stop() }
   /** moves on to the next thing in the queue that can still be done */
   next(reason?: string) {
     this.stop(reason)
-    while (this.s.queue.length) {
-      const q = this.s.queue.shift()!
-      if (this.start({ kind: q.kind, id: q.id, goal: q.goal }).ok) return
+    for (;;) {
+      if (this.s.plan && !this.s.queue.some((q) => q.plan)) this.planned()
+      const q = this.s.queue.shift()
+      if (!q) return
+      if (q.until && this.count(q.until.item) >= q.until.n) continue
+      if (this.start({ kind: q.kind, id: q.id, goal: q.goal, until: q.until, plan: q.plan }).ok) return
     }
   }
 
+  // ------------------------------------------------------------ plans
+  /** buys what has to be bought, then does every step in order, and goes back to what you were doing */
+  startPlan(item: string, n: number): Ok {
+    const p = plan(this, item, n)
+    if (!p.ok) return no(p.missing.length ? `You still need ${ITEMS[p.missing[0].item].name}` : p.steps.find((x) => x.why)?.why ?? (this.s.gold < p.gold ? 'Not enough gold' : 'There is nothing to do'))
+    for (const b of p.buy) { const r = this.buy(b.shop, b.item, b.n); if (!r.ok) return r }
+    const s = this.s, was = s.task && !s.task.plan && s.task.kind !== 'dungeon' ? s.task : null
+    s.queue = s.queue.filter((q) => !q.plan)
+    for (const x of p.steps) delete s.junk[x.item]
+    delete s.junk[item]
+    s.plan = { item, n: this.count(item) + (p.buy.some((b) => b.item === item) ? 0 : n), tries: 0 }
+    if (was && this.queueUsed() + 1 < this.queueSlots()) s.queue.unshift({ kind: was.kind, id: was.id, goal: was.goal ? Math.max(1, was.goal - was.done) : 0, done: 0, t: 0, ...(was.until && { until: was.until }) })
+    s.queue.unshift(...p.steps.map((x) => ({ kind: 'skill' as const, id: x.a.id, goal: 0, done: 0, t: 0, until: { item: x.item, n: x.until }, plan: item })))
+    if (!p.steps.length) s.plan = null
+    this.next()
+    this.touch()
+    return yes
+  }
+  /** the last step is over: say so, or go round again when burnt or broken pieces left it short */
+  private planned() {
+    const s = this.s, w = s.plan!, short = w.n - this.count(w.item)
+    if (short > 0 && w.tries < 6) {
+      const p = plan(this, w.item, short)
+      if (p.ok && !p.buy.length) { w.tries++; s.queue.unshift(...p.steps.map((x) => ({ kind: 'skill' as const, id: x.a.id, goal: 0, done: 0, t: 0, until: { item: x.item, n: x.until }, plan: w.item }))); return }
+    }
+    s.plan = null
+    if (short <= 0) { this.stat('plans'); if (this.tally) this.tally.stop = `Your plan is finished: ${ITEMS[w.item].name}`; this.toast(`Your plan is finished: ${ITEMS[w.item].name}`, 'good', ITEMS[w.item].icon) }
+    else this.toast(`Your plan for ${ITEMS[w.item].name} ran out of materials`, 'bad', ITEMS[w.item].icon)
+  }
+
+  // ------------------------------------------------------------ the sky
+  private starfall(ms: number) {
+    const k = this.s.sky
+    k.t += ms
+    // steps are fractions of a millisecond at times, so a hair short still counts
+    while (k.t > STAR_EVERY - 1) {
+      k.t = Math.max(0, k.t - STAR_EVERY)
+      k.found++
+      k.fell = this.s.clock
+      this.stat('stars')
+      if (this.tally) this.tally.stars = (this.tally.stars ?? 0) + 1
+      this.emit({ type: 'star' })
+    }
+  }
+  /** caught before it lands, a star brings another down with it */
+  catchStar(): Ok {
+    const k = this.s.sky
+    if (k.fell < 0 || this.s.clock - k.fell > STAR_FLIGHT) return no('It has landed. You will find it in the barley')
+    k.fell = -1
+    k.found++
+    this.stat('stars')
+    this.stat('caught:star')
+    this.touch()
+    return yes
+  }
+  /** puts found stars back, finishing constellations as it goes. Once the sky is whole each one is worth something else. */
+  light(n = 1): Ok {
+    const k = this.s.sky
+    n = Math.min(n, k.found)
+    if (n < 1) return no('No stars to put back yet. One falls for every half hour your hero is at work')
+    for (; n > 0; n--) {
+      k.found--
+      if (k.lit >= SKY_STARS) { this.give('star_fragment', 1); this.gold(this.total() * 20); this.stat('wishes'); continue }
+      const was = skyAt(k.lit).done
+      k.lit++
+      if (skyAt(k.lit).done > was) { this.stat('constellations'); this.dirty(); this.emit({ type: 'constellation', id: SKY[was].id }) }
+    }
+    this.check()
+    this.touch()
+    return yes
+  }
+
+  /** Luck remembers. Once something should have been found and has not been, its odds climb, up to three times as good, until it is. */
+  luck(d: Drop) { return d.odds < 40 ? 1 : Math.max(1, Math.min(3, this.s.dry[d.item] ?? 0)) }
   dropOdds(d: Drop, extraRare = 0) {
     const m = this.mods()
     let pct = d.rare ? (m.rare ?? 0) + extraRare : 0
@@ -609,13 +721,14 @@ export class Game {
     else if (d.item.endsWith('_seed') || d.item.endsWith('_sapling')) pct += m.seeds ?? 0
     else if (d.item.startsWith('treasure_map')) pct += m.maps ?? 0
     else if (d.item === 'birds_nest') pct += m.nest ?? 0
-    return d.odds / (1 + pct / 100)
+    return d.odds / (1 + pct / 100) / this.luck(d)
   }
   rollDrops(drops: Drop[] | undefined, extraRare = 0, into?: { item: string; n: number }[]) {
     for (const d of drops ?? []) {
-      if (!this.rng.oneIn(this.dropOdds(d, extraRare))) continue
+      if (!this.rng.oneIn(this.dropOdds(d, extraRare))) { if (d.odds >= 40) this.s.dry[d.item] = (this.s.dry[d.item] ?? 0) + 1 / d.odds; continue }
+      delete this.s.dry[d.item]
       const n = d.min === d.max ? d.min : this.rng.int(d.min, d.max)
-      this.give(d.item, n, d.rare)
+      this.gain(d.item, n, d.rare)
       into?.push({ item: d.item, n })
     }
   }
@@ -646,7 +759,7 @@ export class Game {
     for (const [i, lo, hi] of a.outputs ?? []) {
       let n = (hi ? this.rng.int(lo, hi) : lo) * times
       if (a.special === 'runes') n += Math.floor((this.level(a.skill) - a.level) / 25) * times
-      this.give(i, n)
+      this.gain(i, n)
       got.push({ item: i, n })
     }
     if (a.gold) { if (a.gold[0] < 0) this.gold(a.gold[0]); else this.earn(this.rng.int(...a.gold) * (a.skill === 'thieving' ? times : 1), a.skill === 'thieving' ? 'gold.thieving' : '') }
@@ -716,6 +829,17 @@ export class Game {
       if (x.reward?.flag) this.s.flags[x.reward.flag] = 1
       this.emit({ type: 'secret', region, id: x.id })
       this.dirty()
+    }
+  }
+  /** a letter turns up once you know a place well enough to look where its writer stopped */
+  letters() {
+    for (const l of LETTERS) if (!(l.id in this.s.letters) && this.surveyPct(l.region) >= LETTER_AT) {
+      this.s.letters[l.id] = this.s.clock
+      this.s.sky.found += LETTER_STARS
+      this.stat('letters')
+      this.stat('stars', LETTER_STARS)
+      if (this.tally) this.tally.secrets.push(`A letter from ${l.name}`)
+      this.emit({ type: 'letter', id: l.id })
     }
   }
 
@@ -1094,10 +1218,13 @@ export class Game {
       case 'regions': return Object.keys(s.regions).length
       case 'log': return Object.keys(s.log).length
       case 'pets': return Object.keys(s.pets).length
+      case 'lit': return Math.min(SKY_STARS, s.sky.lit)
+      case 'letters': return Object.keys(s.letters).length
       default: return s.stats[stat] ?? 0
     }
   }
   check() {
+    this.letters()
     for (const a of ACHIEVEMENTS) {
       if (a.id in this.s.achieved || this.measure(a.stat) < a.goal) continue
       this.s.achieved[a.id] = this.s.clock
@@ -1162,6 +1289,7 @@ export class Game {
       }
     }
     const t = s.task
+    if (t) this.starfall(ms)
     if (t?.kind === 'skill') {
       if (t.stun) { t.stun -= ms; if (t.stun <= 0.5) delete t.stun }
       else {
@@ -1173,6 +1301,7 @@ export class Game {
           else {
             this.act(t, a)
             if (this.s.task === t && t.goal && t.done >= t.goal) this.next(`${a.name}: finished ${t.goal}`)
+            else if (this.s.task === t && t.until && this.count(t.until.item) >= t.until.n) this.next(t.plan ? undefined : `${a.name}: you have ${t.until.n}`)
             else if (this.s.task === t && this.canMake(a) < 1) this.next(`Out of materials for ${a.name}`)
           }
         }

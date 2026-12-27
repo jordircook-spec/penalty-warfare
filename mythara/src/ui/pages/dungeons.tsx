@@ -4,7 +4,7 @@ import { MONSTER } from '../../data/monsters'
 import { DUNGEONS, EXPEDITION, EXPEDITION_SLOTS, EXPEDITIONS, REGION } from '../../data/world'
 import type { Dungeon } from '../../engine/types'
 import { dur, fmt, odds } from '../format'
-import { Art, artUrl, Bar, Btn, Cell, Head, Icon, Lock, Need, Panel, rar, Sheet, Tabs } from '../kit'
+import { Art, artUrl, Bar, Btn, Cell, Head, Icon, Lock, Luck, Need, Panel, rar, Sheet, Tabs } from '../kit'
 import { ItemSheet } from '../item'
 import { act, app, close, go, open, useGame } from '../store'
 
@@ -33,7 +33,7 @@ function DungeonSheet({ d }: { d: Dungeon }) {
     <p class="lore">{d.desc}</p>{!v.ok && <Lock>{v.why}</Lock>}
     {d.key && <p>Each visit uses one <Need id={d.key} have={g.count(d.key)} need={1} /></p>}
     <h3>{d.endless ? 'You may meet' : 'You will fight'}</h3><div class="wavelist">{Object.entries(count).map(([m, n]) => <span key={m} class={MONSTER[m].boss ? 'boss' : ''}><Art k={MONSTER[m].art} s={56} /><b>{MONSTER[m].name}</b><small>{d.endless ? `Level ${MONSTER[m].level}` : n > 1 ? `${n} of them` : MONSTER[m].boss ? 'The boss' : 'One'}</small></span>)}</div>
-    {d.chest.length > 0 && <div class="where"><h3>{d.endless ? 'Every tenth floor may give' : 'The chest at the end'}</h3>{[...d.chest].sort((a, b) => a.odds - b.odds).map((x) => <button type="button" key={x.item} onClick={() => open(() => <ItemSheet id={x.item} />)}><Art k={ITEMS[x.item].icon} s={30} cls={g.s.log[x.item] ? '' : 'unseen'} /><span class={`rn ${rar(ITEMS[x.item].rarity)}`}>{x.max > 1 ? `${x.min}–${x.max} × ` : ''}{ITEMS[x.item].name}</span><i class={x.rare ? 'gold' : ''}>{odds(g.dropOdds(x))}</i></button>)}</div>}
+    {d.chest.length > 0 && <div class="where"><h3>{d.endless ? 'Every tenth floor may give' : 'The chest at the end'}</h3>{[...d.chest].sort((a, b) => a.odds - b.odds).map((x) => <button type="button" key={x.item} onClick={() => open(() => <ItemSheet id={x.item} />)}><Art k={ITEMS[x.item].icon} s={30} cls={g.s.log[x.item] ? '' : 'unseen'} /><span class={`rn ${rar(ITEMS[x.item].rarity)}`}>{x.max > 1 ? `${x.min}–${x.max} × ` : ''}{ITEMS[x.item].name}</span><i class={x.rare ? 'gold' : ''}>{odds(g.dropOdds(x))}<Luck x={g.luck(x)} /></i></button>)}</div>}
   </Sheet>
 }
 function Parties() {

@@ -11,7 +11,7 @@ import { REGION } from '../../data/world'
 import type { Activity, Crop, SkillId } from '../../engine/types'
 import { masteryProgress, progress, TOP_LEVEL, xpFor } from '../../engine/xp'
 import { dur, fmt, full, modText, odds, pct, secs } from '../format'
-import { Art, Bar, Btn, Cell, Empty, Head, Icon, ModList, Need, Panel, rar, Sheet, Tabs } from '../kit'
+import { Art, Bar, Btn, Cell, Empty, Head, Icon, ModList, Need, Panel, rar, Sheet, Tabs, Luck } from '../kit'
 import { act, app, bump, close, go, open, since, useGame } from '../store'
 import { ItemSheet } from '../item'
 import { PrayerBook } from './combat'
@@ -22,7 +22,7 @@ const quick: Record<string, number> = {}
 
 export function startOrStop(id: string) {
   const g = app.g, t = g.s.task
-  if (t?.kind === 'skill' && t.id === id) { g.stop(); bump(); return }
+  if (t?.kind === 'skill' && t.id === id) { g.halt(); bump(); return }
   act(g.start({ kind: 'skill', id, goal: quick[id] ?? 0 }))
 }
 /** what lies past 99: a bonus for every level, and the weapon at 200 */
@@ -69,19 +69,20 @@ export function ActivitySheet({ a }: { a: Activity }) {
   const on = g.s.task?.kind === 'skill' && g.s.task.id === a.id
   const cost = def.mastery ? g.poolCost(a.id) : 0
   const count = Math.min(goal || Infinity, n)
+  const lp = progress(g.s.xp[a.skill]), climb = lp.level < TOP_LEVEL ? Math.ceil((lp.need - lp.into) / Math.max(0.01, r.xp * (r.success / 100))) : 0
   return (
     <Sheet title={<>{a.name}<small>{def.name} {a.level}{a.region ? ` · ${REGION[a.region].name}` : ''}</small></>} icon={a.icon} foot={<>
-      <Btn kind={on ? 'red' : 'gold'} off={!can.ok || (!on && n < 1)} onClick={() => { if (on) { g.stop(); bump() } else act(g.start({ kind: 'skill', id: a.id, goal })); close() }}>{on ? 'Stop' : 'Start'}</Btn>
-      <Btn off={!can.ok} onClick={() => { if (act(g.enqueue({ kind: 'skill', id: a.id, goal }))) close() }}><Icon n="queue" s={18} />Add to queue ({g.s.queue.length}/{g.queueSlots()})</Btn></>}>
+      <Btn kind={on ? 'red' : 'gold'} off={!can.ok || (!on && n < 1)} onClick={() => { if (on) { g.halt(); bump() } else act(g.start({ kind: 'skill', id: a.id, goal })); close() }}>{on ? 'Stop' : 'Start'}</Btn>
+      <Btn off={!can.ok} onClick={() => { if (act(g.enqueue({ kind: 'skill', id: a.id, goal }))) close() }}><Icon n="queue" s={18} />Add to queue ({g.queueUsed()}/{g.queueSlots()})</Btn></>}>
       {a.desc && <p class="lore">{a.desc}</p>}
       {!can.ok && <p class="lockline"><Icon n="lock" s={15} />{can.why}</p>}
       <div class="facts"><span>Time <b>{secs(r.ms)}</b></span><span>Experience <b>{fmt(r.xp)}</b></span><span>Per hour <b>{fmt(r.xpHour)}</b></span>{a.success && <span>Success <b>{pct(r.success)}</b></span>}{r.double > 0 && <span>Double <b>{pct(r.double)}</b></span>}{r.save > 0 && <span>Materials kept <b>{pct(r.save)}</b></span>}{r.tool && <span>Tool <b>{ITEMS[r.tool].name}</b></span>}</div>
-      <div class="goal"><h3>How many</h3><div class="row chips">{[0, 10, 50, 100, 500].map((x) => <button type="button" key={x} class={goal === x ? 'on' : ''} onClick={() => set(x)}>{x || 'No limit'}</button>)}<input id="goal-n" type="number" inputMode="numeric" min={0} placeholder="Other" value={[0, 10, 50, 100, 500].includes(goal) ? '' : goal} onInput={(e) => set(Math.max(0, Math.floor(+e.currentTarget.value) || 0))} aria-label="Another amount" /></div>
+      <div class="goal"><h3>How many</h3><div class="row chips">{[0, 10, 50, 100, 500].map((x) => <button type="button" key={x} class={goal === x ? 'on' : ''} onClick={() => set(x)}>{x || 'No limit'}</button>)}{climb > 0 && climb < 1e6 && <button type="button" class={goal === climb ? 'on' : ''} onClick={() => set(climb)}>To level {lp.level + 1}</button>}<input id="goal-n" type="number" inputMode="numeric" min={0} placeholder="Other" value={[0, 10, 50, 100, 500, climb].includes(goal) ? '' : goal} onInput={(e) => set(Math.max(0, Math.floor(+e.currentTarget.value) || 0))} aria-label="Another amount" /></div>
         {Number.isFinite(count) && count > 0 && <p class="dim">{fmt(count)} will take about {dur(count * r.ms)} and earn {fmt(count * r.xp * (r.success / 100))} XP.</p>}</div>
       {a.inputs && <div><h3>Uses</h3><div class="needs big">{a.inputs.map(([i, k]) => <Need key={i} id={i} have={g.count(i)} need={k} />)}</div></div>}
       {(a.outputs || a.drops) && <div class="where"><h3>Gives</h3>
         {a.outputs?.map(([i, lo, hi]) => <button type="button" key={i} onClick={() => open(() => <ItemSheet id={i} />)}><Art k={ITEMS[i].icon} s={30} /><span class={`rn ${rar(ITEMS[i].rarity)}`}>{hi && hi !== lo ? `${lo}–${hi}` : lo} × {ITEMS[i].name}</span><i>Always</i></button>)}
-        {a.drops?.map((d) => <button type="button" key={d.item} onClick={() => open(() => <ItemSheet id={d.item} />)}><Art k={ITEMS[d.item].icon} s={30} /><span class={`rn ${rar(ITEMS[d.item].rarity)}`}>{d.max > 1 ? `${d.min}–${d.max} × ` : ''}{ITEMS[d.item].name}</span><i class={d.rare ? 'gold' : ''}>{odds(g.dropOdds(d))}</i></button>)}</div>}
+        {a.drops?.map((d) => <button type="button" key={d.item} onClick={() => open(() => <ItemSheet id={d.item} />)}><Art k={ITEMS[d.item].icon} s={30} /><span class={`rn ${rar(ITEMS[d.item].rarity)}`}>{d.max > 1 ? `${d.min}–${d.max} × ` : ''}{ITEMS[d.item].name}</span><i class={d.rare ? 'gold' : ''}>{odds(g.dropOdds(d))}<Luck x={g.luck(d)} /></i></button>)}</div>}
       {a.fail && <p class="dim">{a.fail.text}</p>}
       {def.mastery && <div class="mastery"><h3>Mastery {m}</h3><Bar pct={p.pct} cls="star">{m >= 99 ? 'Mastered' : `${fmt(p.into)} / ${fmt(p.need)}`}</Bar><p class="dim">{def.mastery.perText}</p>
         <ul class="steps">{def.mastery.steps.map((s) => <li key={s.level} class={m >= s.level ? 'got' : ''}><b>{s.level}</b>{s.text}</li>)}</ul>

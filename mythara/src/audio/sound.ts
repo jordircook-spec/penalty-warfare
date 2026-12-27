@@ -65,6 +65,8 @@ const S: Record<string, () => void> = {
   open: () => { hiss(300, 0.8, 0, 0.18, 0.3, 'lowpass', 900, 0.03); [523, 659, 784].forEach((f, i) => bell(f, 0.14 + i * 0.07, 0.5, 0.09)) },
   level: () => { [392, 523, 659, 784, 1047].forEach((f, i) => { bell(f, i * 0.085, 0.8, 0.13); tone(f / 2, i * 0.085, 0.4, 0.06, 'triangle') }) },
   mastery: () => { [659, 880].forEach((f, i) => bell(f, i * 0.08, 0.4, 0.07)) },
+  star: () => { [1568, 2093, 2637, 3136].forEach((f, i) => bell(f, i * 0.06, 1.1, 0.05)); hiss(5000, 0.8, 0, 0.9, 0.05, 'highpass', 9000, 0.15) },
+  boss: () => { tone(55, 0, 1.6, 0.5, 'sawtooth', 41, 0.02); tone(82, 0, 1.4, 0.25, 'triangle', 55, 0.02); hiss(180, 0.7, 0, 1.1, 0.5, 'lowpass', 60, 0.01); tone(110, 0.32, 1.1, 0.2, 'square', 73, 0.05) },
   rare: () => { [523, 784, 1047, 1568, 2093].forEach((f, i) => bell(f, i * 0.07, 1.4, 0.12)); tone(131, 0, 1.2, 0.18, 'triangle', undefined, 0.05); hiss(6000, 0.6, 0.1, 1, 0.05, 'highpass', undefined, 0.3) },
   quest: () => { [440, 554, 659, 880].forEach((f, i) => bell(f, i * 0.12, 0.9, 0.12)); [220, 277, 330].forEach((f) => tone(f, 0.36, 1.2, 0.06, 'triangle', undefined, 0.1)) },
   death: () => { [220, 196, 165, 110].forEach((f, i) => tone(f, i * 0.2, 0.6, 0.16, 'triangle')) },

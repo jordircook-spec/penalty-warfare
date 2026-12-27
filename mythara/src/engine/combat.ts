@@ -132,6 +132,7 @@ function spawn(g: Game) {
   f.foe = { id: x.id, hp: x.hp, max: x.hp, scale: x.scale, level: x.level, next: MONSTER[x.id].speed * 0.8, n: 0, used: [], shield: 0, enrage: [], status: {} }
   f.next = Math.min(f.next, 500)
   f.started = g.s.clock
+  g.emit({ type: 'foe', id: x.id })
   f.noEat = true
   f.resting = false
   if (!f.dungeon) f.wind = false

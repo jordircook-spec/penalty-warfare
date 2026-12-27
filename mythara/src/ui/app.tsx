@@ -26,6 +26,9 @@ import { Character } from './pages/character'
 import { Season } from './pages/season'
 import { Options } from './pages/options'
 import { AwayReport, Begin, Clash, Opened } from './pages/moments'
+import { Falling, Sky, skyBadge } from './pages/sky'
+import { openFinder, setPages } from './find'
+import { ITEMS } from '../data/items'
 
 export const NAV: { id: string; name: string; icon: string; page: () => VNode }[] = [
   { id: 'home', name: 'Home', icon: 'items/last_lantern', page: () => <Home /> },
@@ -38,6 +41,7 @@ export const NAV: { id: string; name: string; icon: string; page: () => VNode }[
   { id: 'shops', name: 'Shops', icon: 'items/gold', page: () => <Shops key={app.arg} /> },
   { id: 'world', name: 'World', icon: 'items/treasure_map_2', page: () => <World /> },
   { id: 'dungeons', name: 'Dungeons', icon: 'items/crypt_key', page: () => <Dungeons key={app.arg} /> },
+  { id: 'sky', name: 'The Sky', icon: 'items/star_fragment', page: () => <Sky key={app.arg} /> },
   { id: 'season', name: 'Tasks', icon: 'items/season_token', page: () => <Season /> },
   { id: 'achievements', name: 'Achievements', icon: 'items/talent_star', page: () => <Achievements /> },
   { id: 'collections', name: 'Collections', icon: 'items/tome_of_storms', page: () => <Collections key={app.arg} /> },
@@ -45,6 +49,7 @@ export const NAV: { id: string; name: string; icon: string; page: () => VNode }[
   { id: 'character', name: 'Character', icon: 'items/steel_helm', page: () => <Character key={app.arg} /> },
   { id: 'options', name: 'Settings', icon: 'items/ancient_cog', page: () => <Options /> },
 ]
+setPages(NAV)
 const EXTRA: Record<string, () => VNode> = { skill: () => <SkillPage id={app.arg as SkillId} key={app.arg} />, region: () => <RegionPage id={app.arg} key={app.arg} /> }
 const BOTTOM = ['home', 'skills', 'combat', 'bank']
 
@@ -54,6 +59,7 @@ function badge(id: string): number {
   if (id === 'quests') return Object.keys(g.s.quests).filter((q) => g.questReady(q)).length
   if (id === 'dungeons') return g.s.expeditions.filter((_, i) => g.expeditionReady(i)).length
   if (id === 'character') return g.talentSpare()
+  if (id === 'sky') return skyBadge()
   return 0
 }
 const taskPage = () => { const t = app.g.s.task; if (!t) return go('skills'); if (t.kind === 'skill') go('skill', ACTIVITY[t.id].skill); else go('combat') }
@@ -63,29 +69,30 @@ function Now() {
   const g = app.g, t = g.s.task, f = g.s.fight
   if (!t) return <div class="now idle"><button type="button" class="what" onClick={() => go('skills')}><Art k="items/last_lantern" s={36} /><span><b>Nothing underway</b><small>Pick a skill or a fight to begin</small></span></button><Btn kind="gold sm" onClick={() => go('skills')}>Choose</Btn></div>
   const a = t.kind === 'skill' ? ACTIVITY[t.id] : null
-  const left = a ? Math.min(g.canMake(a), t.goal ? t.goal - t.done : Infinity) : Infinity
+  const left = a ? Math.min(g.canMake(a), t.goal ? t.goal - t.done : Infinity, t.until ? Math.ceil((t.until.n - g.count(t.until.item)) / Math.max(1, g.yieldOf(a, t.until.item))) : Infinity) : Infinity
   const ms = a ? g.rateNow().ms : 0
   return (
     <div class="now">
       <button type="button" class="what" onClick={taskPage}>
         <Art k={f?.foe ? MONSTER[f.foe.id].art : taskIcon(t)} s={36} />
-        <span><b>{taskName(t)}</b><small>{a ? <>{fmt(t.done)}{t.goal ? ` of ${fmt(t.goal)}` : ''} done{Number.isFinite(left) ? `, ${dur(left * ms)} left` : ''}</> : f ? <>{f.floor ? `Floor ${f.floor}` : f.dungeon ? `Fight ${f.wave! + 1} of ${DUNGEON[f.dungeon].waves.length}` : `${fmt(f.kills)} defeated`} · {Math.max(0, Math.ceil(g.s.hp))}/{g.maxHp()} health</> : ''}{g.s.queue.length ? ` · ${g.s.queue.length} queued` : ''}</small></span>
+        <span><b>{taskName(t)}</b><small>{a ? <>{fmt(t.done)}{t.goal ? ` of ${fmt(t.goal)}` : ''} done{Number.isFinite(left) ? `, ${dur(left * ms)} left` : ''}</> : f ? <>{f.floor ? `Floor ${f.floor}` : f.dungeon ? `Fight ${f.wave! + 1} of ${DUNGEON[f.dungeon].waves.length}` : `${fmt(f.kills)} defeated`} · {Math.max(0, Math.ceil(g.s.hp))}/{g.maxHp()} health</> : ''}{g.queueUsed() ? ` · ${g.queueUsed()} queued` : ''}</small></span>
       </button>
-      <Btn kind="icon" title="Queue" onClick={() => open(() => <QueueSheet />)}><Icon n="queue" />{g.s.queue.length > 0 && <b class="dot">{g.s.queue.length}</b>}</Btn>
-      <Btn kind="icon red" title="Stop" onClick={() => { g.stop(); bump() }}><Icon n="stop" /></Btn>
+      <Btn kind="icon" title="Queue" onClick={() => open(() => <QueueSheet />)}><Icon n="queue" />{g.queueUsed() > 0 && <b class="dot">{g.queueUsed()}</b>}</Btn>
+      <Btn kind="icon red" title="Stop" onClick={() => { g.halt(); bump() }}><Icon n="stop" /></Btn>
       {a ? <Bar cls="thin gold" f={() => { const x = app.g.s.task; return !x || x.kind !== 'skill' ? 0 : x.stun ? 0 : (x.t + since()) / app.g.rateNow().ms }} label="Progress" /> : <Bar cls="thin red" pct={f?.foe ? (f.foe.hp / f.foe.max) * 100 : 0} label="Enemy health" />}
     </div>
   )
 }
 function QueueSheet() {
-  const g = useGame()
+  const g = useGame(), steps = g.s.queue.filter((q) => q.plan)
   return (
     <Sheet title="Queue" icon="items/tome_of_wards">
       <p class="dim">When an activity runs out of materials or reaches its goal, the next one starts by itself, even while you are away.</p>
       <div class="list">
-        {g.s.task && <div class="rowcard on"><Art k={taskIcon(g.s.task)} s={44} /><span><b>{taskName(g.s.task)}</b><small>Now{g.s.task.goal ? `, until ${fmt(g.s.task.goal)}` : ''}</small></span></div>}
-        {g.s.queue.map((q, i) => <div class="rowcard" key={i}><Art k={taskIcon(q)} s={44} /><span><b>{taskName(q)}</b><small>{q.goal ? `${fmt(q.goal)} times` : 'Until it runs out'}</small></span><Btn kind="icon" title="Remove" onClick={() => { g.unqueue(i); bump() }}><Icon n="close" /></Btn></div>)}
-        {Array.from({ length: Math.max(0, g.queueSlots() - g.s.queue.length) }, (_, i) => <div class="rowcard empty" key={`e${i}`}>Empty place. Add to it from any activity’s menu.</div>)}
+        {g.s.task && <div class="rowcard on"><Art k={taskIcon(g.s.task)} s={44} /><span><b>{taskName(g.s.task)}</b><small>Now{g.s.task.until ? `, until you have ${fmt(g.s.task.until.n)} ${ITEMS[g.s.task.until.item].name}` : g.s.task.goal ? `, until ${fmt(g.s.task.goal)}` : ''}</small></span></div>}
+        {g.s.plan && <div class="rowcard planrow"><Art k={ITEMS[g.s.plan.item].icon} s={44} /><span><b>Plan: {ITEMS[g.s.plan.item].name}</b><small>{steps.length ? `Then ${steps.map((q) => taskName(q)).join(', ')}` : 'On the last step'}</small></span><Btn kind="icon" title="Give up the plan" onClick={() => { g.dropPlan(); bump() }}><Icon n="close" /></Btn></div>}
+        {g.s.queue.map((q, i) => q.plan ? null : <div class="rowcard" key={i}><Art k={taskIcon(q)} s={44} /><span><b>{taskName(q)}</b><small>{q.goal ? `${fmt(q.goal)} times` : 'Until it runs out'}</small></span>{i > 0 && <Btn kind="icon" title="Do this first" onClick={() => { g.promote(i); bump() }}><Icon n="upward" /></Btn>}<Btn kind="icon" title="Remove" onClick={() => { g.unqueue(i); bump() }}><Icon n="close" /></Btn></div>)}
+        {Array.from({ length: Math.max(0, g.queueSlots() - g.queueUsed()) }, (_, i) => <div class="rowcard empty" key={`e${i}`}>Empty place. Add to it from any activity’s menu.</div>)}
       </div>
       <Btn onClick={() => go('shops', 'upgrades')}>Buy more places</Btn>
     </Sheet>
@@ -103,6 +110,7 @@ function Side() {
     <nav class="side" aria-label="Main">
       <button type="button" class="logo" onClick={() => go('home')}>Mythara<span>The Forgotten Kingdoms</span></button>
       <button type="button" class="me" onClick={() => go('character')}><Portrait s={46} /><span><b>{g.s.name}</b><small>Total {fmt(g.total())} · Combat {g.combatLevel()}</small><Gold n={g.s.gold} s={16} /></span></button>
+      <button type="button" class="finder" onClick={openFinder}><Icon n="search" s={18} /><span>Find anything</span><kbd>/</kbd></button>
       <div class="links">
         {NAV.map((n) => <button type="button" key={n.id} class={app.page === n.id ? 'on' : ''} onClick={() => go(n.id)}><Art k={n.icon} s={26} /><span>{n.name}</span>{badge(n.id) > 0 && <b class="dot">{badge(n.id)}</b>}</button>)}
         <h3>Combat</h3>{([...COMBAT_IDS, 'slayer'] as SkillId[]).map((k) => <SkillRow k={k} key={k} />)}
@@ -117,7 +125,7 @@ function Top() {
   return (
     <div class="top">
       <button type="button" class="who" onClick={() => go('character')}><Portrait s={38} /><span><b>{g.s.name}</b><small>Total level {fmt(g.total())}</small></span></button>
-      <button type="button" class="purse" onClick={() => go('shops')}><Gold n={g.s.gold} s={20} /></button>
+      <span class="row"><Btn kind="icon" title="Find anything" onClick={openFinder}><Icon n="search" /></Btn><button type="button" class="purse" onClick={() => go('shops')}><Gold n={g.s.gold} s={20} /></button></span>
     </div>
   )
 }
@@ -153,6 +161,7 @@ export function App() {
       </div>
       {app.sheet?.()}
       <Opened />
+      <Falling />
       {app.away && <AwayReport t={app.away} />}
       <Toasts />
       <b hidden>{g.version}</b>

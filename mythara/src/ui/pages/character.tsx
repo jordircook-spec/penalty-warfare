@@ -6,6 +6,7 @@ import { REGION } from '../../data/world'
 import type { Talent } from '../../engine/types'
 import { dur, fmt, full } from '../format'
 import { Art, artUrl, Btn, Cell, Gold, Head, Icon, Need, Panel, Sheet, Tabs, skillName } from '../kit'
+import { Boast } from '../boast'
 import { act, app, bump, close, go, open, saveNow, useGame } from '../store'
 
 export const HEROES = ['The Shepherd', 'The Ranger', 'The Scholar', 'The Sellsword', 'The Sailor', 'The Pilgrim', 'The Smith', 'The Stranger']
@@ -26,7 +27,7 @@ export function Character() {
     <>
       <Head region={bannerOf(s.look.banner)} title={<>{s.name}{s.look.title && <em class="titled"> {s.look.title}</em>}</>} sub={`Combat level ${g.combatLevel()}. Total level ${fmt(g.total())}.`} right={<Portrait s={92} />} />
       <Tabs items={[['me', 'Profile'], ['talents', 'Talents', spare > 0 ? spare : false], ['house', 'House']]} value={tab} set={setTab} />
-      {tab === 'me' && <><div class="row"><Btn kind="gold" onClick={() => open(() => <Look />)}>Change how you look</Btn><Btn onClick={() => go('equipment')}>Equipment</Btn></div>
+      {tab === 'me' && <><div class="row"><Btn kind="gold" onClick={() => open(() => <Look />)}>Change how you look</Btn><Btn onClick={() => go('equipment')}>Equipment</Btn><Btn onClick={() => open(() => <Boast />)}>Make a card to share</Btn></div>
         <div class="two"><Panel title="Record"><table class="stats wide"><tbody>
           {row('Total experience', full(g.totalXp()))}{row('Skills at 99', `${SKILL_IDS.filter((k) => g.level(k) >= 99).length} of ${SKILL_IDS.length}`)}{row('Skills at 200', `${SKILL_IDS.filter((k) => g.shown(k) >= 200).length} of ${SKILL_IDS.length}`)}{row('Quests finished', Object.keys(s.questsDone).length)}{row('Monsters defeated', fmt(t.kills ?? 0))}{row('Bosses defeated', fmt(t.bosskills ?? 0))}{row('Dungeons cleared', fmt(t.dungeons ?? 0))}{row('Rare finds', fmt(t.uniques ?? 0))}{row('Things found', fmt(Object.keys(s.log).length))}{row('Achievement points', fmt(g.points()))}{row('Gold earned', fmt(t.goldEarned ?? 0))}{row('Defeats', fmt(t.deaths ?? 0))}{row('Time played', dur(s.clock))}{row('Adventuring since', new Date(s.created).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))}</tbody></table></Panel>
           <Panel title="Trophies" right={<small class="dim">{s.trophies.length} of {g.trophySlots()} stands</small>}>{g.trophySlots() ? <><div class="cells">{s.trophies.map((id) => <Cell key={id} id={id} s={72} onClick={(x) => { g.display(x); bump() }} />)}</div><Btn onClick={() => open(() => <TrophySheet />)}>Choose trophies</Btn></> : <p class="dim">Build a Trophy Hall in your house to put your best finds on show. Each one on a stand is only for looking at, and for being looked at.</p>}</Panel></div></>}

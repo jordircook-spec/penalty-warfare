@@ -12,6 +12,10 @@ export interface Task {
   id: string
   /** stop after this many (0 = until something runs out) */
   goal: number
+  /** or stop once the bank holds this many of something */
+  until?: { item: string; n: number }
+  /** part of a plan to get this item */
+  plan?: string
   done: number
   /** milliseconds into the current action */
   t: number
@@ -134,6 +138,16 @@ export interface Save {
   trades: { item: string; n: number; gold: number; at: number }[]
   settings: { sound: number; music: number; motion: boolean; numbers: 'short' | 'full'; confirmSell: boolean; big: boolean; toasts: boolean }
   seen: Record<string, 1>
+  /** time towards the next falling star, stars found but not yet put back, stars back in the sky, and when one was last seen falling */
+  sky: { t: number; found: number; lit: number; fell: number }
+  /** how many times over each rare thing should have been found by now, since it last was */
+  dry: Record<string, number>
+  /** sold the moment it is found */
+  junk: Record<string, 1>
+  letters: Record<string, number>
+  /** what the player wrote on the last blank page */
+  page: string
+  plan: { item: string; n: number; tries: number } | null
 }
 
 export function newSave(name: string, now: number, seed = (now ^ (Math.random() * 2 ** 31)) >>> 0): Save {
@@ -146,6 +160,6 @@ export function newSave(name: string, now: number, seed = (now ^ (Math.random() 
     auto: { special: true, retreat: true, repeat: true, potion: false, meal: false, contract: false }, buffs: [], hearth: { pct: 0, left: 0 }, task: null, queue: [], fight: null, plots: {}, expeditions: [], survey: {}, secrets: {}, flags: {}, regions: { hearthmere: 1 },
     upgrades: {}, rooms: {}, trophies: [], talents: {}, stars: 0, pets: {}, petOut: [], quests: {}, questsDone: {}, contract: null, contractsRow: 0, log: { travellers_cloak: 1, meridian_shard: 1, shrimp: 12, bronze_arrow: 40, wisp_rune: 60, gale_rune: 60 },
     kills: {}, best: {}, achieved: {}, stats: {}, daily: { day: '', tasks: [], week: '', weekly: [] }, season: { id: 'embers', xp: 0, claimed: [], tokens: 0, frames: ['plain'], banners: ['hearthmere'], titles: [] }, shop: { day: '', bought: {} }, trades: [],
-    settings: { sound: 0.6, music: 0.35, motion: true, numbers: 'short', confirmSell: true, big: false, toasts: true }, seen: {},
+    settings: { sound: 0.6, music: 0.35, motion: true, numbers: 'short', confirmSell: true, big: false, toasts: true }, seen: {}, sky: { t: 0, found: 0, lit: 0, fell: -1 }, dry: {}, junk: {}, letters: {}, page: '', plan: null,
   }
 }

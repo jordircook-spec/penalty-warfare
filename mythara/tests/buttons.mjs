@@ -11,7 +11,7 @@ import { preview } from 'vite'
 const { chromium } = createRequire(import.meta.url)('playwright')
 
 const SKILLS = 'woodcutting mining fishing foraging hunter archaeology farming thieving cartography firemaking cooking smithing fletching crafting herblore runecrafting construction attack strength defence hitpoints ranged magic prayer slayer'.split(' ')
-const PAGES = ['home', 'skills', 'combat', 'combat-bosses', 'combat-spells', 'combat-prayers', 'quests', 'inventory', 'equipment', 'bank', 'shops', 'shops-upgrades', 'shops-hale', 'world', 'region-hearthmere', 'region-gallowmoor', 'region-rift', 'dungeons', 'dungeons-expeditions', 'season', 'achievements', 'collections', 'collections-items', 'collections-bosses', 'collections-relics', 'collections-legends', 'pets', 'character', 'character-talents', 'character-house', 'options', ...SKILLS.map((s) => `skill-${s}`)]
+const PAGES = ['home', 'sky', 'sky-letters', 'skills', 'combat', 'combat-bosses', 'combat-spells', 'combat-prayers', 'quests', 'inventory', 'equipment', 'bank', 'shops', 'shops-upgrades', 'shops-hale', 'world', 'region-hearthmere', 'region-gallowmoor', 'region-rift', 'dungeons', 'dungeons-expeditions', 'season', 'achievements', 'collections', 'collections-items', 'collections-bosses', 'collections-relics', 'collections-legends', 'pets', 'character', 'character-talents', 'character-house', 'options', ...SKILLS.map((s) => `skill-${s}`)]
 const only = process.argv[2] ? new RegExp(process.argv[2]) : /./
 const dir = mkdtempSync(join(tmpdir(), 'mythara-'))
 execFileSync('npx', ['tsx', 'tools/saves.ts', dir])

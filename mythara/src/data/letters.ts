@@ -1,0 +1,19 @@
+/** Eight letters, each lying where its writer got to. Nobody signs a letter to themselves with a surname. */
+export interface Letter { id: string; no: number; name: string; region: string; body: string[] }
+/** how much of the region has to be surveyed before the letter turns up */
+export const LETTER_AT = 30
+/** stars folded into each */
+export const LETTER_STARS = 2
+const l = (no: number, name: string, region: string, ...body: string[]): Letter => ({ id: `letter_${no}`, no, name, region, body })
+
+export const LETTERS: Letter[] = [
+  l(1, 'Ansel', 'whisperwood', 'To whoever has it now.', 'I sold it twice. It was back in my pocket by supper both times, and the second buyer wanted his money. So I am keeping it, and I am walking towards wherever it pulls.', 'It pulls north. There is a spider. I am going to go round the spider.', 'If you are reading this, do not go round the spider. That is where she keeps the others.'),
+  l(2, 'Brid', 'copperfang', 'I found a letter under a tree, and I will tell you what bothered me about it: he crosses his t’s the way I do.', 'The goblins are not so bad. They have a word for people like me. It means “again”.', 'My advice is to learn to make things. I bought my sword. The man who sold it to me had bought it too, and so had the man before him, and I think you will see where this is going.'),
+  l(3, 'Corin', 'coast', 'I have been to sea. I do not recommend it. A captain with a wet coat asked me if he was in time, and I said for what, and he looked at me as if I had broken his heart.', 'Say yes to him. Whatever he asks. I have thought about it for a year and it was the only right answer.', 'The thing in my pocket hums louder at high tide. Two of them hummed, for a moment. I think one is under the water.'),
+  l(4, 'Dace', 'barrows', 'Forty kings, she says, and says good night to every one. I counted the graves.', 'I sat by the forty-first until it got light. Somebody has scratched the name off from the inside, but you can feel it with your thumb if you press.', 'I am not going to write it here. You would not thank me. I will just say that I knew how to spell it before I had finished.'),
+  l(5, 'Edda', 'gallowmoor', 'The Lantern Order keeps a book of everyone who has asked for the road north. I looked myself up, for a joke.', 'I am in it four times.', 'The captain was very kind. He gave me soup. He said the last one had liked the soup as well.'),
+  l(6, 'Fenn', 'frostveil', 'It is so cold here that the ink is freezing between the words, so I will be brief, which will be a change for us.', 'We each get further. That is what I have worked out. None of us was stronger than the one before. We only knew one more thing.', 'So here is my thing: she sleeps on her left side. Winter is what happens when she turns over. Go in from the right.'),
+  l(7, 'Garet', 'shattered', 'I have reached the foot of the stair. She is at the top of it. I can hear her not crying.', 'The magister says I am late. I said I had only just heard about it. She said that is what I always say.', 'I am forty, and I am tired, and I would like to go home and see whether there is any barley. I think that is what the first one wanted too. Leave the stair for a day when you have slept.'),
+  l(8, 'Hale', 'rift', 'Last page. The ledge is about as wide as this table and there is nothing on the other side of it at all.', 'I wrote my name in the book when I left, and I noticed that the captain has my name, and neither of us said anything about it.', 'I can see how to do it. I cannot do it. But I can see how, and now you can too, because you are going to read this.', 'It was never one of us. It was always all of us, one after another, handing it along. Your turn. You have my shoulders. Use them.'),
+]
+export const LETTER = Object.fromEntries(LETTERS.map((x) => [x.id, x])) as Record<string, Letter>

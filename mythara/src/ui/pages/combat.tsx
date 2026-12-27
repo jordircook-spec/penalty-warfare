@@ -9,9 +9,9 @@ import { brace, castable, affordable, ghost, mine, odds as chances, special, spe
 import type { Monster, Spell, StatusId } from '../../engine/types'
 import type { StatusMap } from '../../engine/state'
 import { fmt, odds, pct, secs } from '../format'
-import { Art, artUrl, Bar, Btn, Cell, Head, Icon, Lock, ModList, Need, Panel, rar, Sheet, Tabs } from '../kit'
+import { Art, artUrl, Bar, Btn, Cell, Head, Icon, Lock, Luck, ModList, Need, Panel, rar, Sheet, Tabs } from '../kit'
 import { ItemSheet } from '../item'
-import { act, app, bump, close, go, open, since, useGame } from '../store'
+import { act, app, bump, close, go, open, since, useGame, shortcut } from '../store'
 import { FoodSheet } from './bank'
 import { Portrait } from './character'
 
@@ -68,7 +68,7 @@ export function MonsterSheet({ m }: { m: Monster }) {
       {m.abilities && <div class="abil"><h3>What it does</h3>{m.abilities.map((a) => <p key={a.id}><b>{a.name}</b> {a.text}. <i>{a.every ? `Every ${a.every} attacks` : `Once, below ${a.below}% health`}{a.windup ? `, after a ${secs(a.windup)} warning you can Brace for` : ''}.</i></p>)}</div>}
       {m.boss && <div class="abil"><h3>What helps</h3>{m.boss.tips.map((t) => <p key={t}>{t}</p>)}</div>}
       <div class="where"><h3>What it drops</h3>{m.gold[1] > 0 && <div class="plainrow"><Art k="items/gold" s={30} /><span>{fmt(m.gold[0])}–{fmt(m.gold[1])} gold</span><i>Always</i></div>}
-        {[...m.drops].sort((a, b) => a.odds - b.odds).map((d) => { const got = g.s.log[d.item]; const it = ITEMS[d.item]; return <button type="button" key={d.item} onClick={() => open(() => <ItemSheet id={d.item} />)}><Art k={it.icon} s={30} cls={got ? '' : 'unseen'} /><span class={`rn ${rar(it.rarity)}`}>{d.max > 1 ? `${d.min === d.max ? d.min : `${d.min}–${d.max}`} × ` : ''}{it.name}{got ? <Icon n="check" s={13} /> : null}</span><i class={d.rare ? 'gold' : ''}>{odds(g.dropOdds(d))}</i></button> })}</div>
+        {[...m.drops].sort((a, b) => a.odds - b.odds).map((d) => { const got = g.s.log[d.item]; const it = ITEMS[d.item]; return <button type="button" key={d.item} onClick={() => open(() => <ItemSheet id={d.item} />)}><Art k={it.icon} s={30} cls={got ? '' : 'unseen'} /><span class={`rn ${rar(it.rarity)}`}>{d.max > 1 ? `${d.min === d.max ? d.min : `${d.min}–${d.max}`} × ` : ''}{it.name}{got ? <Icon n="check" s={13} /> : null}</span><i class={d.rare ? 'gold' : ''}>{odds(g.dropOdds(d))}<Luck x={g.luck(d)} /></i></button> })}{m.drops.some((d) => g.luck(d) > 1.04) && <p class="dim">Luck remembers. When something should have turned up and has not, its odds climb, up to three times as good, until it does.</p>}</div>
       <div class="goal"><h3>How many</h3><div class="row chips">{[0, 1, 10, 50, 100].map((x) => <button type="button" key={x} class={goal === x ? 'on' : ''} onClick={() => setGoal(x)}>{x || 'No limit'}</button>)}</div></div>
     </Sheet>
   )
@@ -88,6 +88,19 @@ function Stances() {
 }
 const Status = ({ st }: { st: StatusMap }) => <div class="status">{Object.entries(st).map(([k, x]) => <span key={k} style={{ '--c': STATUS[k as StatusId].colour }} title={STATUS[k as StatusId].text(x!.power)}>{STATUS[k as StatusId].name} {Math.ceil(x!.left / 1000)}s</span>)}</div>
 const Floats = ({ on }: { on: 'foe' | 'me' }) => <>{app.floaters.filter((f) => f.on === on).map((f) => <span key={f.id} class={`float ${f.kind}`} style={{ left: `${f.x}%` }}>{f.kind === 'miss' ? 'Miss' : f.kind === 'block' ? 'Blocked' : f.kind === 'heal' ? `+${fmt(f.n)}` : fmt(f.n)}</span>)}</>
+
+/** a boss gets to be announced */
+function Entrance() {
+  const e = app.entrance
+  if (!e || performance.now() - e.at > 2600 || app.g.s.fight?.foe?.id !== e.id) return null
+  const m = MONSTER[e.id]
+  return <div class="entrance" key={e.at} aria-hidden="true"><small>{m.boss!.title}</small><b>{m.name}</b><i>{m.desc}</i></div>
+}
+/** the arena from the keyboard: E to eat, S for the special attack, B or space to brace */
+const eatNow = () => { const s = app.g.s; if (!s.fight || app.page !== 'combat') return; if (s.food[s.foodAt] && app.g.eat(s.foodAt)) bump() }
+const strike = () => { if (app.g.s.fight && app.page === 'combat' && app.g.s.fight.energy >= 100) act(special(app.g) ? { ok: true } : { ok: false, why: 'Your special attack is still charging' }, 'special') }
+const guard = () => { if (app.g.s.fight && app.page === 'combat' && brace(app.g)) act({ ok: true }, 'block') }
+Object.assign(shortcut.keys, { e: eatNow, s: strike, b: guard })
 
 function Arena() {
   const g = app.g, s = g.s, f = s.fight!, t = s.task!, foe = f.foe, m = foe ? MONSTER[foe.id] : null
@@ -120,6 +133,7 @@ function Arena() {
           {(s.prayers.length > 0 || s.faith < maxFaith) && <Bar cls="mini faith" pct={(s.faith / maxFaith) * 100} label="Faith" />}
         </div>
       </div>
+      <Entrance />
       {wind && <button type="button" class={`warning ${foe!.wind!.braced ? 'done' : ''}`} onClick={() => { if (brace(g)) act({ ok: true }, 'block') }}><Icon n="shield" s={22} /><span><b>{foe!.wind!.braced ? 'Braced' : `${wind.name}! Tap to brace`}</b><small>{foe!.wind!.braced ? 'You will take a third of it' : wind.text}</small></span></button>}
       {a.weak && <p class="weaknote">{a.style === 'ranged' ? 'Out of arrows: your shots do little.' : 'Out of runes: your staff does little.'}</p>}
       <div class="controls">
@@ -127,7 +141,7 @@ function Arena() {
         <button type="button" class={`ctl power ${f.energy >= 100 ? 'full' : ''}`} title={sp.text} onClick={() => act(special(g) ? { ok: true } : { ok: false, why: 'Your special attack is still charging' }, 'special')}><Bar pct={f.energy} cls="energy" label="Special attack" /><Icon n="bolt" s={26} /><small>{sp.name}</small></button>
         <button type="button" class="ctl" onClick={() => open(() => <Tactics />)}><Icon n="shield" s={26} /><small>Tactics</small></button>
         <button type="button" class="ctl" onClick={() => open(() => <Spoils />)}><Art k="items/casket_1" s={36} /><small>Loot</small></button>
-        <button type="button" class="ctl red" onClick={() => { g.stop(); bump() }}><Icon n="stop" s={26} /><small>Leave</small></button>
+        <button type="button" class="ctl red" onClick={() => { g.halt(); bump() }}><Icon n="stop" s={26} /><small>Leave</small></button>
       </div>
       {f.loot.length > 0 && <div class="lootline">{f.loot.slice(0, 8).map((l) => <Cell key={l.id} id={l.id} n={l.n} s={34} />)}</div>}
     </section>

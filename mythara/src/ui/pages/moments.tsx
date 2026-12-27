@@ -12,7 +12,7 @@ import { levelFor, TOP_LEVEL } from '../../engine/xp'
 const levelAt = (xp: number) => levelFor(xp, TOP_LEVEL)
 import { dur, fmt } from '../format'
 import { Art, artUrl, Btn, Cell, Gold, hasArt, Icon, rar } from '../kit'
-import { app, begin, bump, heard, settle } from '../store'
+import { app, begin, bump, go, heard, settle } from '../store'
 import { HEROES } from './character'
 
 export function Begin({ done }: { done: () => void }) {
@@ -57,6 +57,7 @@ export function AwayReport({ t }: { t: Tally }) {
         {Object.keys(t.kills).length > 0 && <><h3>Defeated</h3><div class="miles">{Object.entries(t.kills).map(([m, n]) => <div class="got" key={m}><b>{fmt(n)}</b><Art k={MONSTER[m].art} s={40} /><span>{MONSTER[m].name}</span></div>)}</div></>}
         {t.pets.map((p) => <p key={p} class="good"><Art k={PET[p].icon} s={48} /> <b>{PET[p].name}</b> has decided to follow you.</p>)}
         {t.achievements.length > 0 && <><h3>Achievements</h3><p>{t.achievements.map((a) => ACHIEVEMENT[a]?.name).join(', ')}</p></>}
+        {!!t.stars && <p class="good"><Art k="items/star_fragment" s={30} /> {t.stars} star{t.stars > 1 ? 's' : ''} fell while you were gone. <button type="button" class="link" onClick={() => { app.away = null; go('sky') }}>Put {t.stars > 1 ? 'them' : 'it'} back</button></p>}
         {t.mastery > 0 && <p>{fmt(t.mastery)} mastery levels gained.</p>}
         {t.ready.map((r) => <p key={r} class="good"><Icon n="check" s={16} /> {r}</p>)}
         {t.deaths > 0 && <p class="no">You were defeated {t.deaths === 1 ? 'once' : `${t.deaths} times`}.</p>}

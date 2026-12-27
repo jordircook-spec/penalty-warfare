@@ -3,6 +3,7 @@ import { ITEMS } from '../../data/items'
 import { MONSTERS } from '../../data/monsters'
 import { QUESTS } from '../../data/quests'
 import { SKILL, SKILL_IDS } from '../../data/skills'
+import { skyAt } from '../../data/sky'
 import { NPC } from '../../data/world'
 import { taskName } from '../../engine/game'
 import type { SkillId } from '../../engine/types'
@@ -29,7 +30,7 @@ export function Home() {
   const a = t?.kind === 'skill' ? ACTIVITY[t.id] : null
   const crops = PLOTS.map((p) => g.plotState(p.id)).filter(Boolean), ripe = crops.filter((c) => c!.ready).length
   const hunt = MONSTERS.filter((m) => m.boss && g.s.regions[m.region] && g.meets(m.req) && !g.s.kills[m.id] && m.level <= g.combatLevel() + 15).sort((x, y) => x.level - y.level)[0]
-  const near = nearly()
+  const near = nearly(), sk = skyAt(s.sky.lit)
   return (
     <>
       <Head region={a ? SCENE[a.skill as SkillId]! : 'hearthmere'} title={`Well met, ${s.name}`} sub={`Total level ${fmt(g.total())}. Combat ${g.combatLevel()}. Away for up to ${g.offlineHours()} hours.`} />
@@ -48,6 +49,7 @@ export function Home() {
             {!crops.length && <button type="button" class="rowcard" onClick={() => go('skill', 'farming')}><Art k="skills/farming" s={42} /><span><b>Your fields are empty</b><small>Crops grow while you do other things</small></span></button>}
             {s.expeditions.map((x, i) => <button type="button" class={`rowcard ${g.expeditionReady(i) ? 'on' : ''}`} key={i} onClick={() => go('dungeons', 'expeditions')}><Art k="items/treasure_map_1" s={42} /><span><b>{g.expeditionReady(i) ? 'A party is back' : 'A party is out'}</b><small>{g.expeditionReady(i) ? 'See what they found' : `Back in ${dur(x.ms - (s.clock - x.at))}`}</small></span></button>)}
             {s.contract && <button type="button" class="rowcard" onClick={() => go('skill', 'slayer')}><Art k="skills/slayer" s={42} /><span><b>Contract: {MONSTERS.find((m) => m.id === s.contract!.monster)!.name}</b><small>{s.contract.left} of {s.contract.n} to go</small></span></button>}
+            {(g.s.sky.found > 0 || g.s.sky.lit > 0) && <button type="button" class={`rowcard ${s.sky.found ? 'on' : ''}`} onClick={() => go('sky')}><Art k="items/star_fragment" s={42} /><span><b>{s.sky.found ? `${fmt(s.sky.found)} star${s.sky.found > 1 ? 's' : ''} to put back` : 'The sky is healing'}</b><small>{sk.now ? `${sk.now.name}: ${sk.into} of ${sk.now.stars.length}` : 'Every constellation is whole'}</small></span></button>}
             {hunt && <button type="button" class="rowcard" onClick={() => open(() => <MonsterSheet m={hunt} />)}><Art k={hunt.art} s={48} /><span><b>{hunt.name}</b><small>{hunt.boss!.title}, never defeated by you. Level {hunt.level}</small></span></button>}
           </div></Panel>
           <Panel title="Lately">{app.feed.length ? <div class="feed">{app.feed.slice(0, 8).map((f) => <p key={f.id} class={f.tone ? `t-${f.tone}` : ''}><Art k={f.icon} s={28} />{f.text}</p>)}</div> : <p class="dim">Levels, rare finds and discoveries appear here.</p>}</Panel>

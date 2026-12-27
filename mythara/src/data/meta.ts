@@ -1,4 +1,5 @@
 /** Pets, the house, talents, achievements, daily tasks and the season. */
+import { SKY_STARS } from './sky'
 import type { Achievement, Mods, Pet, Qty, Room, SkillId, Talent } from '../engine/types'
 import { SKILLS } from './skills'
 import { BOSSES, MONSTERS } from './monsters'
@@ -104,6 +105,9 @@ const ladder = (id: string, stat: string, group: G, icon: string, text: (n: stri
 ladder('total', 'total', 'Skilling', 'items/tome_of_wards', (n) => `Reach total level ${n}`, [[50, 'Finding Your Feet', 5], [150, 'Local Hero', 10], [400, 'Journeyman', 15, 'the Journeyman'], [800, 'Adept', 25, 'the Adept'], [1300, 'Expert', 40, 'the Expert'], [1900, 'Master of Many', 60, 'the Many-Skilled'], [2475, 'Eternal', 150, 'the Eternal'], [3600, 'Past the Horizon', 200], [5000, 'There Is No More Map', 500, 'the Unending']])
 ladder('max99', 'nines', 'Skilling', 'items/talent_star', (n) => `Reach level 99 in ${n} skill${n === '1' ? '' : 's'}`, [[1, 'Ninety-Nine', 40, 'the Accomplished'], [5, 'Five Capes', 80], [15, 'Wardrobe Problem', 120, 'the Renowned'], [25, 'Everything, Mastered', 250, 'of Eternity']])
 ladder('max200', 'peaks', 'Skilling', 'items/firstlight', (n) => `Reach level 200 in ${n} skill${n === '1' ? '' : 's'}`, [[1, 'Two Hundred', 100, 'the Legendary'], [5, 'Armed for Every Occasion', 200], [25, 'Nothing Left to Prove', 1000, 'the Last Word']])
+ladder('sky', 'lit', 'Exploration', 'items/star_fragment', (n) => `Put ${n} star${n === '1' ? '' : 's'} back in the sky`, [[1, 'First Light', 5], [18, 'Three Shapes You Know', 15], [50, 'Navigator', 40, 'the Navigator'], [SKY_STARS, 'The Sky, Mended', 150, 'the Skymender']])
+ladder('lett', 'letters', 'Exploration', 'items/scroll', (n) => `Find ${n} of the eight letters`, [[1, 'You Have Post', 10], [4, 'Familiar Handwriting', 30], [8, 'Yours, Always', 80, 'the Ninth']])
+ladder('plan', 'plans', 'Skilling', 'items/treasure_map_1', (n) => `Finish ${n} plan${n === '1' ? '' : 's'}`, [[1, 'It Came Together', 5], [50, 'Master Planner', 30, 'the Planner']])
 for (const s of SKILLS) a(`sk_${s.id}`, `${s.name} 99`, `Reach level 99 ${s.name}`, 'Skilling', `skills/${s.id}`, `level:${s.id}`, 99, 30)
 ladder('actions', 'actions', 'Skilling', 'items/steel_pickaxe', (n) => `Finish ${n} actions`, [[100, 'Busy Hands', 5], [5000, 'Creature of Habit', 10], [50000, 'Clockwork', 25], [500000, 'Tireless', 60, 'the Tireless']])
 ladder('crops', 'harvests', 'Skilling', 'items/pumpkin', (n) => `Harvest ${n} crops`, [[1, 'First Fruits', 5], [50, 'Green Thumb', 15], [500, 'Lord of the Land', 40, 'the Green']])

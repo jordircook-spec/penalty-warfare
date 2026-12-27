@@ -10,6 +10,8 @@ import type { ItemDef, SkillId, Slot } from '../engine/types'
 import { fmt, odds, secs } from './format'
 import { Art, Btn, Gold, Icon, ModList, rar, Sheet } from './kit'
 import { act, app, bump, close, go, open, useGame } from './store'
+import { makeable } from '../engine/plan'
+import { PlanSheet } from './plan'
 
 export const SLOT_NAME: Record<Slot, string> = { weapon: 'Weapon', shield: 'Shield', head: 'Head', body: 'Body', legs: 'Legs', gloves: 'Gloves', boots: 'Boots', cape: 'Cape', amulet: 'Amulet', ring: 'Ring', ammo: 'Quiver' }
 export const TYPE_NAME: Record<ItemDef['type'], string> = { resource: 'Material', bar: 'Bar', weapon: 'Weapon', armour: 'Armour', jewellery: 'Jewellery', ammo: 'Arrows', tool: 'Tool', food: 'Food', potion: 'Potion', rune: 'Rune', seed: 'Seed', herb: 'Herb', bones: 'Bones', gem: 'Gem', relic: 'Relic', treasure: 'Treasure', tome: 'Tome', token: 'Token' }
@@ -55,6 +57,7 @@ export function ItemSheet({ id }: { id: string }) {
         {d.type === 'tome' && n > 0 && <Btn kind="gold" off={!!g.s.flags[id]} onClick={() => act(g.use(id), 'rune')}>Read</Btn>}
         {id === 'talent_star' && n > 0 && <Btn kind="gold" onClick={() => act(g.use(id), 'level')}>Use</Btn>}
         {d.opens && n > 0 && <><Btn kind="gold" onClick={() => { close(); act(g.open(id, 1), 'open') }}>Open</Btn>{n > 1 && <Btn onClick={() => { close(); act(g.open(id, Math.min(n, 100)), 'open') }}>Open {fmt(Math.min(n, 100))}</Btn>}</>}
+        {makeable(id) && <Btn kind={e && n > 0 ? '' : 'gold'} onClick={() => open(() => <PlanSheet id={id} />)}><Icon n="queue" s={18} />Plan it</Btn>}
         {id.startsWith('treasure_map') && <Btn kind="gold" onClick={() => go('skill', 'cartography')}>Follow the map</Btn>}
         {d.seed && PLOTS.length > 0 && <Btn kind="gold" onClick={() => go('skill', 'farming')}>Go to your farm</Btn>}
         {d.bones && <Btn onClick={() => go('skill', 'prayer')}>Lay to rest</Btn>}
@@ -78,6 +81,7 @@ export function ItemSheet({ id }: { id: string }) {
           <Btn onClick={() => { g.lock(id); bump() }}><Icon n="lock" s={16} />{g.s.locked[id] ? 'Unlock' : 'Lock'}</Btn></div>
         {y && <p class="dim">Dismantling {fmt(qty)} returns {y.map(([i, k]) => `${fmt(k * qty)} ${ITEMS[i].name}`).join(', ')}.</p>}
       </div>}
+      {(g.s.log[id] ?? 0) > 0 && !d.untradeable && d.type !== 'relic' && <label class="check"><input id="on-sight" type="checkbox" checked={!!g.s.junk[id]} disabled={!!g.s.locked[id]} onChange={() => act(g.toggleJunk(id), 'coins')} /><span>Sell on sight<small> Turn every one you find or make straight into gold{!g.s.junk[id] && n > 0 ? `, starting with the ${fmt(n)} you have` : ''}</small></span></label>}
       <Where title="Where to find it" list={SOURCES[id]} /><Where title="What it is for" list={USES[id]} />
     </Sheet>
   )

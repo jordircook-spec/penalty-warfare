@@ -6,6 +6,8 @@ import { hush, play, setVolume, SKILL_SOUND, wake } from '../audio/sound'
 import { ACTIVITY, BY_SKILL } from '../data/activities'
 import { LEGEND } from '../data/legends'
 import { ITEMS } from '../data/items'
+import { LETTER } from '../data/letters'
+import { SKY } from '../data/sky'
 import { ACHIEVEMENT, PET } from '../data/meta'
 import { MONSTER } from '../data/monsters'
 import { QUEST } from '../data/quests'
@@ -37,6 +39,7 @@ export const app = {
   feed: [] as Feed[],
   gains: [] as { id: number; activity: string; text: string }[],
   shake: 0,
+  entrance: null as { id: string; at: number } | null,
   away: null as Tally | null,
   tickAt: 0,
   recovered: false,
@@ -158,6 +161,10 @@ function hear(e: GameEvent) {
       break
     }
     case 'defeat': play('death'); toast({ tone: 'bad', big: true, icon: 'items/bones', text: 'You were defeated', sub: `by ${e.by}. You wake up sore, but alive.` }); break
+    case 'star': play('star'); if (s.settings.toasts) toast({ tone: 'plain', icon: 'items/star_fragment', text: 'A star is falling', sub: 'Catch it and it brings another', key: 'star' }); break
+    case 'constellation': { const c = SKY.find((x) => x.id === e.id)!; play('quest'); note('items/star_fragment', `${c.name} is back in the sky`, 'gold'); if (app.page !== 'sky') toast({ tone: 'gold', big: true, icon: 'items/star_fragment', text: c.name, sub: c.text }); break }
+    case 'letter': { const l = LETTER[e.id]; play('quest'); toast({ tone: 'gold', big: true, icon: 'items/scroll', text: 'You found a letter', sub: `From somebody called ${l.name}. It is in your handwriting.` }); note('items/scroll', `Found a letter from ${l.name}`, 'gold'); break }
+    case 'foe': if (MONSTER[e.id].boss && s.fight) { app.entrance = { id: e.id, at: performance.now() }; if (app.page === 'combat') play('boss') } break
     case 'stop': toast({ tone: 'plain', text: e.reason, key: e.reason }); note('items/scroll', e.reason); break
   }
   for (const f of heard) f(e)
@@ -355,12 +362,23 @@ export function begin(name: string, look: number) {
 export function loadInto(s: Save) { use(s); app.fresh = false; app.g.s.last = Date.now(); app.saver.save(app.g.s); void cloudSave(true); app.away = null; go('home') }
 export function restart() { app.saver.wipe(); void doc?.set({ text: '', at: Date.now(), by: me }).then(() => agree(me, 0), () => {}); use(newSave('Adventurer', Date.now())); app.fresh = true; app.feed = []; go('home') }
 
+/** what the keyboard does, filled in by the pages it belongs to */
+export const shortcut = { find: () => {}, keys: {} as Record<string, () => void> }
 export function start() {
   timer = window.setInterval(tick, 100)
   void timer
   addEventListener('hashchange', readHash)
   addEventListener('pointerdown', wake, { passive: true })
-  addEventListener('keydown', (e) => { wake(); if (e.key === 'Escape') { if (app.away) app.away = null; close() } })
+  addEventListener('keydown', (e) => {
+    wake()
+    if (e.key === 'Escape') { if (app.away) app.away = null; close(); return }
+    if (app.fresh || app.otherTab || app.clash) return
+    const typing = /^(INPUT|TEXTAREA)$/.test((e.target as HTMLElement)?.tagName ?? '')
+    if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing)) { e.preventDefault(); shortcut.find(); return }
+    if (typing || app.sheet || app.away || e.ctrlKey || e.metaKey || e.altKey) return
+    const f = shortcut.keys[e.key.toLowerCase()]
+    if (f) { e.preventDefault(); f() }
+  })
   document.addEventListener('visibilitychange', () => { hush(document.hidden); if (document.hidden) { saveNow(); void cloudSave(true) } else tick() })
   addEventListener('pagehide', () => saveNow())
   // two tabs would fight over one save: the newest one plays, the other waits
