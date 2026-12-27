@@ -1,0 +1,1 @@
+export{t as Capacitor}from"./dist-Km3LdDzF.js";

@@ -1,0 +1,2 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./web-50j-CDb5.js","./dist-Km3LdDzF.js"])))=>i.map(i=>d[i]);
+import{c as e}from"./dist-Km3LdDzF.js";import{t}from"./preload-helper-R788qrqa.js";var n=e(`Preferences`,{web:()=>t(()=>import(`./web-50j-CDb5.js`).then(e=>new e.PreferencesWeb),__vite__mapDeps([0,1]),import.meta.url)});export{n as Preferences};

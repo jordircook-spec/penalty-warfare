@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#02040a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Penalty Warfare" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <title>Penalty Warfare</title>
+  <meta name="claude:search" content="A 3D football penalty shootout game played in the browser. Take penalties by aiming, charging power and adding curl, then dive as the goalkeeper to save the opponent's kicks. Floodlit stadiums, crowds, replays, tournament and career modes, with touch controls for phones in landscape. Similar to the penalty modes of football video games." />
+  <style>html,body{background:#02040a}#boot{z-index:1000;box-sizing:border-box;text-align:center;color:#eef2fa;background:radial-gradient(circle at 50% 40%,#0d1b3d,#02040a 70%);flex-direction:column;justify-content:center;align-items:center;gap:24px;padding:24px;font-family:Inter,system-ui,-apple-system,sans-serif;transition:opacity .4s;display:flex;position:fixed;inset:0}#boot .bt-spin{box-sizing:border-box;border:3px solid #f5c51838;border-top-color:#f5c518;border-radius:50%;width:30px;height:30px;animation:.8s linear infinite bt-spin}@keyframes bt-spin{to{transform:rotate(360deg)}}#boot .bt-bar{background:#ffffff1a;width:min(340px,70vw);height:3px;overflow:hidden}#boot .bt-bar i{background:#f5c518;width:3%;height:100%;transition:width .3s;display:block}#boot .bt-step{text-transform:uppercase;letter-spacing:.2em;font-family:Barlow Condensed,Arial Narrow,sans-serif;font-size:18px;font-weight:700}#boot .bt-help{color:#b4bdcf;flex-direction:column;align-items:center;gap:12px;max-width:360px;font-size:14px;line-height:1.45;display:flex}#boot .bt-help[hidden]{display:none}#boot .bt-help p{margin:0}#boot .bt-btn{font:inherit;color:#02040a;cursor:pointer;background:#f5c518;border:0;border-radius:10px;min-height:44px;padding:12px 20px;font-weight:700}#boot .bt-btn.ghost{color:#eef2fa;background:0 0;border:1px solid #ffffff40}#boot .pw-mark svg{width:64px;height:64px}#boot .pw-logo .b{font-size:58px}@media (prefers-reduced-motion:reduce){#boot .bt-spin{animation-duration:2.4s}}</style>
+  <noscript><style>#boot .bt-spin,#boot .bt-bar,#boot .bt-step{display:none}</style></noscript>
+  <script type="module" crossorigin src="./assets/index-BWEIIXrK.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/BufferGeometryUtils-Db1Y5Osu.js">
+  <link rel="modulepreload" crossorigin href="./assets/preload-helper-R788qrqa.js">
+  <link rel="modulepreload" crossorigin href="./assets/dist-Km3LdDzF.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-BobNFMAJ.css">
+</head>
+<body>
+  <div id="boot" role="status" aria-live="polite">
+    <div class="logo pw-logo"><div class="pw-mark"><svg width="64" height="64" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="pwbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".55" stop-color="#ffd23a"/><stop offset="1" stop-color="#e0900f"/></linearGradient><linearGradient id="pwbr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4a3d"/><stop offset="1" stop-color="#b3121b"/></linearGradient></defs><path d="M50 6 L84 16 V46 C84 68 70 84 50 94 C30 84 16 68 16 46 V16 Z" fill="#0b1630" stroke="url(#pwbg)" stroke-width="4"/><path d="M50 14 L77 22 V46 C77 63 66 76 50 85 C34 76 23 63 23 46 V22 Z" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="1.5"/><circle cx="50" cy="50" r="21" fill="none" stroke="url(#pwbr)" stroke-width="3.2"/><path d="M50 22 V33 M50 67 V78 M22 50 H33 M67 50 H78" stroke="url(#pwbr)" stroke-width="3.2" stroke-linecap="round"/><circle cx="50" cy="50" r="11.5" fill="#fff"/><path d="M50 43.2 l5.4 3.9 -2 6.3 h-6.8 l-2-6.3 z" fill="#0b1630"/><path d="M41.5 45 l-3.6 -2.4 M58.5 45 l3.6 -2.4 M45 57.5 l-2 3.6 M55 57.5 l2 3.6" stroke="#0b1630" stroke-width="1.6" stroke-linecap="round"/><path d="M19 72 L33 64 M23 80 L37 70 M29 87 L41 76" stroke="url(#pwbg)" stroke-width="3" stroke-linecap="round"/></svg></div><div class="pw-words"><span class="a">PENALTY</span><span class="b"><span>WAR</span>FARE</span></div></div>
+    <div class="bt-spin" aria-hidden="true"></div>
+    <div class="bt-bar"><i></i></div>
+    <div class="bt-step">Starting…</div>
+    <div class="bt-help" hidden></div>
+    <noscript><div class="bt-help"><p>This viewer has JavaScript switched off, so the game can’t run here. The iPhone Files app’s preview can’t play games: open the file from the Claude app instead, or play from the game’s web link in Safari.</p></div></noscript>
+  </div>
+  <script>
+    // If the game's code never starts (a viewer too old for it, or a file cut short when it was saved), say so
+    // instead of leaving the spinner up. src/core/boot.ts sets __pwStarted as soon as it runs.
+    setTimeout(function () {
+      if (window.__pwStarted) return;
+      var b = document.getElementById('boot'); if (!b) return;
+      var h = b.querySelector('.bt-help'), s = b.querySelector('.bt-step'), sp = b.querySelector('.bt-spin');
+      if (sp) sp.parentNode.removeChild(sp);
+      if (s) s.textContent = 'Couldn’t start';
+      if (h) { h.hidden = false; h.innerHTML = '<p>The game’s code didn’t start in this viewer. It may be too old for the game, or the file may have been cut short when it was saved. Open the file again, open it from the Claude app, or play from the game’s web link in Safari.</p>'; }
+    }, 30000);
+  </script>
+  <div id="app"><canvas id="gl"></canvas><div id="ui"></div></div>
+</body>
+</html>
