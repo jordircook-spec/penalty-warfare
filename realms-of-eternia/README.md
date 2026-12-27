@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://jordircook-spec.github.io/realms-of-eternia/"><img src="docs/readme/play-now.png" width="300" alt="Play now"></a>
 </p>
-<p align="center"><b>Free in your browser, nothing to download.</b><br>On an iPhone, open it in Safari, then tap Share → Add to Home Screen for an app icon.</p>
+<p align="center"><b>Free in your browser, nothing to download.</b><br>Works on iPhone, Android and computers. For an app icon on an iPhone, open it in Safari and tap Share → Add to Home Screen; on Android, open it in Chrome and tap ⋮ → Add to Home screen.</p>
 
 <p>
   <img src="docs/readme/1-skills.jpg" width="31%" alt="Mining, with every vein showing its own mastery">
@@ -18,13 +18,21 @@
   <img src="docs/readme/6-away.jpg" width="31%" alt="What your hero did while you were away">
 </p>
 
-**Watch the trailer:** [vertical](promo/realms-of-eternia-trailer-vertical.mp4) or [horizontal](promo/realms-of-eternia-trailer-horizontal.mp4) (video files).
+**Watch the trailer**
+
+<p>
+  <a href="promo/realms-of-eternia-trailer-pc.mp4"><img src="docs/readme/trailer-pc.jpg" width="66%" alt="Play the PC trailer"></a>
+  <a href="promo/realms-of-eternia-trailer-phone.mp4"><img src="docs/readme/trailer-phone.jpg" width="21%" alt="Play the iPhone and Android trailer"></a>
+</p>
 
 ## The game
 
 - **Pick something and let it run.** Every activity repeats by itself, up to 12 hours with the game closed and 32 with everything unlocked. Being away earns exactly what watching would.
 - **25 skills to 99, then on to 200.** Gathering, making and fighting feed each other: ore becomes bars, bars become blades, blades open the next valley. Reach 99 and the skill's cape is yours. Every level past it is a permanent bonus.
 - **25 weapons at level 200.** One for each skill, with its own look, power and special attack. An axe that grew. A scythe with the moon for a blade.
+
+  <img src="docs/readme/legends.jpg" width="100%" alt="The 25 weapons, one for each skill at level 200">
+
 - **Mastery beyond the skill.** All 444 activities have their own mastery to 99, and each skill has a pool of it to spend or to keep for its bonuses.
 - **Rare drops, logged.** 548 things to find, a boss log, relic sets, a bestiary and 26 pets. The odds are always shown.
 - **Real fights.** 73 creatures and 15 bosses with moves to learn, melee, ranged and magic, 38 spells, 15 prayers, and food you cooked yourself.

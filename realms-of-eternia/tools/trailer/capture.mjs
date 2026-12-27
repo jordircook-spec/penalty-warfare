@@ -21,10 +21,11 @@ const mark = '<span>Realms of</span><h1>Eternia</h1>'
 export const SCENES = {
   a: { s: 4.4, ...card('art/regions/hearthmere.webp', `${mark}<p>The sky broke four hundred years ago.<br>This morning, a piece landed in your barley.</p>`) },
   b: { s: 4, save: 'mid', at: 'skill-mining', cap: 'Train 25 skills', sub: 'Every one with its own mastery', down: tall ? 150 : 0, do: { 6: tap('.act .hit', 0), 62: tap('.act .hit', 3) } },
-  c: { s: 3.6, save: 'mid', at: 'skill-smithing', cap: 'Forge what you find', sub: '574 items to gather, make and wear', down: tall ? 150 : 0, do: { 4: tap('.act .hit', 0), 24: glide(620, 2600) } },
+  c: { s: 3.6, save: 'mid', at: 'skill-smithing', cap: 'Forge what you find', sub: '599 items to gather, make and wear', down: tall ? 150 : 0, do: { 4: tap('.act .hit', 0), 24: glide(620, 2600) } },
   d: { s: 5.6, save: 'late', at: 'combat', cap: 'Fight monsters', sub: '73 of them, and 15 bosses', fight: 'Ignarok' },
   e: { s: 3.8, save: 'late', at: 'world', cap: 'Uncover Eternia', sub: '15 regions, each with its secrets', do: { 40: glide(tall ? 420 : 300, 2200) } },
   f: { s: 3.8, save: 'late', at: 'collections', cap: 'Hunt the rare drops', sub: 'Every find goes in the log', do: { 20: glide(460, 2800) } },
+  l: { s: 4.4, save: 'peak', at: 'collections-legends', cap: 'Climb to level 200', sub: 'A legendary weapon waits in every skill', down: tall ? 170 : 0, do: { 34: tall ? glide(330, 2000) : () => {}, [tall ? 96 : 60]: tap('.capes .cell:not(.dim)', tall ? 3 : 3) } },
   g: { s: 4.4, save: 'away', at: 'home', cap: 'Then put it down', sub: 'Your hero carries on without you', do: { 30: glide(340, 3000) } },
   h: { s: 4.6, ...card('art/regions/coast.webp', `${mark}<p>Free in your browser. No download.</p>`, 1.12, 1.02) },
 }

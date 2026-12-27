@@ -1,5 +1,6 @@
 /** Presses every button on every page, on a phone and on a desktop, and fails if one does nothing or anything breaks.
  *  npm run test:buttons   (builds first; needs Playwright's Chromium)
+ *  A page pattern narrows it, and SAVE=peak presses as a hero past level 99.
  */
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync } from 'node:fs'
@@ -10,11 +11,11 @@ import { preview } from 'vite'
 const { chromium } = createRequire(import.meta.url)('playwright')
 
 const SKILLS = 'woodcutting mining fishing foraging hunter archaeology farming thieving cartography firemaking cooking smithing fletching crafting herblore runecrafting construction attack strength defence hitpoints ranged magic prayer slayer'.split(' ')
-const PAGES = ['home', 'skills', 'combat', 'combat-bosses', 'combat-spells', 'combat-prayers', 'quests', 'inventory', 'equipment', 'bank', 'shops', 'shops-upgrades', 'shops-hale', 'world', 'region-hearthmere', 'region-gallowmoor', 'region-rift', 'dungeons', 'dungeons-expeditions', 'season', 'achievements', 'collections', 'collections-items', 'collections-bosses', 'collections-relics', 'pets', 'character', 'character-talents', 'character-house', 'options', ...SKILLS.map((s) => `skill-${s}`)]
+const PAGES = ['home', 'skills', 'combat', 'combat-bosses', 'combat-spells', 'combat-prayers', 'quests', 'inventory', 'equipment', 'bank', 'shops', 'shops-upgrades', 'shops-hale', 'world', 'region-hearthmere', 'region-gallowmoor', 'region-rift', 'dungeons', 'dungeons-expeditions', 'season', 'achievements', 'collections', 'collections-items', 'collections-bosses', 'collections-relics', 'collections-legends', 'pets', 'character', 'character-talents', 'character-house', 'options', ...SKILLS.map((s) => `skill-${s}`)]
 const only = process.argv[2] ? new RegExp(process.argv[2]) : /./
 const dir = mkdtempSync(join(tmpdir(), 'eternia-'))
 execFileSync('npx', ['tsx', 'tools/saves.ts', dir])
-const save = readFileSync(join(dir, 'mid.txt'), 'utf8')
+const save = readFileSync(join(dir, `${process.env.SAVE ?? 'mid'}.txt`), 'utf8')
 const server = await preview({ preview: { port: 4199, strictPort: false }, logLevel: 'silent' })
 const url = server.resolvedUrls.local[0]
 const browser = await chromium.launch()
