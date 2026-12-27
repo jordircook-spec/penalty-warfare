@@ -59,7 +59,7 @@ const near = (k) => film.pics[k].near
 /** a region or a hall, with a camera inside it. Distances are in the scene's own metres. */
 function place(k, c = {}, o = {}) {
   film.begin({ tan: film.tanOf(k), zoom: (c.zoom ?? 1.06), x: c.x, y: c.y, z: -(c.go ?? 0), yaw: c.yaw, pitch: c.pitch, roll: c.roll, clear: o.sky })
-  film.mesh(k, o)
+  film.mesh(k, k === 'cinderforge' ? { ...o, glowC: [1, .4, .09] } : o) // lava is so bright it renders white, and white lava looks like milk
 }
 /** a camera for figures alone. They are about three high and stand at the middle. */
 const studio = (c = {}) => film.begin({ tan: phone ? [.34, .34 * H / W] : [.34 * W / H, .34], ...c, z: c.z ?? 6 })
@@ -214,7 +214,7 @@ function boss(at, to, id, k, o) {
   const f = `cast/${id}`, b = facts.boss[id]
   shot(at, to, [k, f], (t) => {
     const d = to - at, h = hit(t, 0, .6), z = near(k), g = out(clamp(t / .7)), roar = hit(t, o.roar ?? .5, .7) * (t > (o.roar ?? .5))
-    place(k, { go: z * (.05 + t * .05), y: -.1, zoom: 1.15, ...shake(t, .05 * (h + roar)) }, { tint: o.dim ?? [.2, .2, .25], glow: .8, sat: .85, lamps: [{ at: [0, 1, -z * 1.5], c: o.c.map((x) => x * (.5 + 2.5 * roar + h)), r: z }], fog: [...o.c.map((x) => x * .035), .02], fogAt: z })
+    place(k, { go: z * (.05 + t * .05), y: -.1, zoom: 1.15, ...shake(t, .05 * (h + roar)) }, { tint: o.dim ?? [.2, .2, .25], glow: o.glow ?? .8, sat: .85, lamps: [{ at: [0, 1, -z * 1.5], c: o.c.map((x) => x * (.5 + 2.5 * roar + h)), r: z }], fog: [...o.c.map((x) => x * .035), .02], fogAt: z })
     const T = phone ? 3.3 : 2.9, Z = -(phone ? 5.7 : 4.1)
     figure(f, T * lerp(.86, 1.06, soft(t / d)) * (o.size ?? 1), [phone ? 0 : lerp(1.5, .95, g) * (o.left ? -1 : 1), (phone ? .42 : 0) + Math.sin(t * 1.8) * .03, Z], [Math.sin(t) * .02, (o.left ? -1 : 1) * lerp(.42, -.16, soft(t / d)), 0], { tint: [.34 * g + .06, .34 * g + .06, .36 * g + .06], glow: (.75 + roar * 1.1) * g, glowC: o.c.map((x) => .5 + .6 * x), rim: .55 + h * 1.2 + roar * .6, rimC: o.c, deep: 1.25, lamps: [{ at: [-1.6, 1.2, Z + 2], c: o.c.map((x) => x * (1.5 + roar * 3)), r: 1.9 }, { at: [2, 1.6, Z + 1.4], c: [1.3, 1.15, 1], r: 1.5 }] })
     drift(t, 190, o.air, o.c, { from: 1, a: 1, size: .016 }); return { bloom: .42, ab: .004 + .022 * (h + roar), zoom: hit(t, 0, .16) * .1 + roar * .025, flash: [...o.c.map((x) => .5 + x * .5), hit(t, 0, .13) * .7], vig: 1 }
@@ -224,7 +224,7 @@ function boss(at, to, id, k, o) {
   if (to - at > 2) say(at + .55, to - .15, b.line, { cls: 'small', y: phone ? .82 : .555, px: phone ? 52 : 46, ...x })
 }
 boss(40, 43, 'ymirra', 'frostveil', { c: ICE, air: 'snow', roar: 1 })
-boss(43, 46, 'ignarok', 'cinderforge', { c: FIRE, air: 'embers', left: 1, roar: 1 })
+boss(43, 46, 'ignarok', 'cinderforge', { c: FIRE, glow: .62, air: 'embers', left: 1, roar: 1 })
 playing(46, 49, 'cinderforge', 'fight', 'Read the blow. Brace.', `${facts.bosses} bosses, and every one has a tell`, { skip: .4, c: FIRE })
 boss(49, 49.75, 'captain_morrow', 'barrows', { c: [.2, 1, .8], air: 'ash', roar: .1 })
 boss(49.75, 50.5, 'sekhara', 'sunscar', { c: GOLD, air: 'dust', left: 1, roar: .1 })

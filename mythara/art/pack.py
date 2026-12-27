@@ -35,6 +35,16 @@ def shelf(key):
     return (1, 'thing', name)
 
 
+def molten(im):
+    """lava so bright that it rendered white gets its colour back: the whiter it is, the closer to liquid gold"""
+    import numpy as np
+    a = np.asarray(im.convert('RGB')).astype('f') / 255
+    w = np.clip((a.min(-1, keepdims=True) - .3) / .6, 0, 1)
+    w = w * w * (3 - 2 * w)
+    core = np.concatenate([np.ones_like(w), .52 + .34 * w, .1 + .3 * w], -1)
+    return Image.fromarray(((a * (1 - w * .92) + core * w * .92).clip(0, 1) * 255).round().astype('u1'))
+
+
 def main():
     keys = []
     for d, _, fs in os.walk(CACHE):
@@ -72,6 +82,8 @@ def main():
         im = im.convert('RGBA') if im.mode in ('RGBA', 'LA', 'P') else im.convert('RGB')
         if im.mode == 'RGBA' and im.getextrema()[3][0] == 255:
             im = im.convert('RGB')
+        if k == 'regions/cinderforge':
+            im = molten(im)
         p = os.path.join(OUT, k + '.webp')
         os.makedirs(os.path.dirname(p), exist_ok=True)
         im.save(p, quality=84, method=6, alpha_quality=90)
