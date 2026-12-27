@@ -2,6 +2,11 @@
 
 **Step up to the spot for your nation.** A 3D penalty shootout game where every kick and every save is yours.
 
+<p align="center">
+  <a href="https://jordircook-spec.github.io/penalty-warfare/"><img src="docs/readme/play-now.png" width="300" alt="Play now"></a>
+</p>
+<p align="center"><b>Free in your browser, nothing to download.</b><br>On an iPhone, open it in Safari, then tap Share → Add to Home Screen for an app icon.</p>
+
 *Coming soon to iPhone.*
 
 <p>
