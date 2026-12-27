@@ -27,7 +27,7 @@ def one(job):
         r = max(9, c.shape[1] // 36) | 1
         back = cv2.dilate(d.astype('f4'), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (r, r)))
         hole = (back > d * 1.12).astype('u1')
-        hole = cv2.dilate(hole, np.ones((5, 5), 'u1'))
+        hole = cv2.dilate(hole, np.ones((13, 13), 'u1'))
         small = cv2.resize(c, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA)
         fill = cv2.inpaint(small, cv2.resize(hole, small.shape[1::-1], interpolation=cv2.INTER_NEAREST), 4, cv2.INPAINT_TELEA)
         fill = cv2.resize(fill, c.shape[1::-1], interpolation=cv2.INTER_CUBIC)
