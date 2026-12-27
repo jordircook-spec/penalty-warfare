@@ -220,7 +220,7 @@ function boss(at, to, id, k, o) {
     drift(t, 190, o.air, o.c, { from: 1, a: 1, size: .016 }); return { bloom: .42, ab: .004 + .022 * (h + roar), zoom: hit(t, 0, .16) * .1 + roar * .025, flash: [...o.c.map((x) => .5 + x * .5), hit(t, 0, .13) * .7], vig: 1 }
   })
   const x = phone ? {} : { side: o.left ? 1 : -1 }
-  say(at + .12, to - .1, b.name, { how: 'hit', cls: 'name', y: phone ? .735 : .4, px: Math.min(phone ? 170 : 150, (phone ? 1300 : 1230) / b.name.length), ...x })
+  say(at + .12, to - .1, b.name, { how: 'hit', cls: 'name', y: phone ? .735 : .4, px: Math.min(phone ? 170 : 150, (phone ? 1300 : 1060) / b.name.length), ...x })
   if (to - at > 2) say(at + .55, to - .15, b.line, { cls: 'small', y: phone ? .82 : .555, px: phone ? 52 : 46, ...x })
 }
 boss(40, 43, 'ymirra', 'frostveil', { c: ICE, air: 'snow', roar: 1 })
