@@ -45,6 +45,15 @@ if (Monetization.available) document.documentElement.classList.add('native-app')
 if (isTouchDevice()) document.documentElement.classList.add('touch');
 window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') document.documentElement.classList.add('touch'); }, { capture: true });
 void applyOrientation(Store.settings.orientation);
+
+// Home-screen app: cache the game so it opens and plays offline (only on a real website, not file:// or the native app).
+// This runs before the first await: the page's load event fires while start-up is still awaiting (top-level await
+// doesn't hold it back), so a listener added after the awaits missed it and the worker was never registered.
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !Monetization.available) {
+  const registerWorker = () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); };
+  if (document.readyState === 'complete') registerWorker();
+  else window.addEventListener('load', registerWorker, { once: true });
+}
 // no pinch-zoom / double-tap zoom on iOS (which ignores user-scalable=no)
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 
@@ -106,7 +115,3 @@ app.boot((text, p) => Boot.step(text, p)).then(() => {
 (window as any).__app = app;
 (window as any).__chars = CharacterAsset;
 
-// Home-screen app: cache the game so it opens and plays offline (only on a real website, not file:// or the native app)
-if ('serviceWorker' in navigator && location.protocol === 'https:' && !Monetization.available) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
-}
