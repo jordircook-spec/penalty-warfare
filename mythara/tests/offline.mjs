@@ -8,6 +8,9 @@ p.on('pageerror', (e) => bad.push(e.message))
 const ok = (x, what) => { console.log(x ? 'ok  ' : 'FAIL', what); if (!x) process.exitCode = 1 }
 await p.goto(url); await p.fill('#begin-name', 'Wren'); await p.locator('.begin .huge').click()
 await p.waitForFunction(() => localStorage.getItem('mythara.offline'), null, { timeout: 60000 }); ok(true, 'the game is kept on the device after the first visit')
+await p.goto(`${url}trailer/`); await p.waitForTimeout(400); await p.goto(url) // the page beside the game must not be kept in the game's place
+const home = await p.evaluate(async () => { for (const k of await caches.keys()) { const r = await (await caches.open(k)).match('./', { ignoreVary: true }); if (r) return r.text() } return '' })
+ok(home.includes('id="app"') && !home.includes('mythara-trailer'), 'watching the trailer leaves the kept game alone')
 await p.waitForTimeout(1500); await c.setOffline(true); await server.close()
 await p.reload(); await p.waitForSelector('nav >> visible=true'); ok(await p.getByText('Wren').filter({ visible: true }).count() > 0, 'it opens with no connection, and the hero is still there')
 for (const h of ['world', 'combat', 'skill-mining', 'collections']) { await p.evaluate((h) => { location.hash = h }, h); await p.waitForTimeout(500) }

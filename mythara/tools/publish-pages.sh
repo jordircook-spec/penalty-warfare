@@ -5,6 +5,12 @@ set -euo pipefail
 [ -f dist/index.html ] || { echo "dist/ is missing: run npm run build first" >&2; exit 1; }
 [ "$(git rev-parse --show-toplevel)" = "$PWD" ] || { echo "Run this from the top of the game's own repository." >&2; exit 1; }
 touch dist/.nojekyll
+if [ -f promo/mythara-trailer-phone.mp4 ] && [ -f promo/mythara-trailer-pc.mp4 ]; then   # the page that plays the trailers
+  mkdir -p dist/trailer
+  cp tools/trailer/watch.html dist/trailer/index.html
+  cp promo/mythara-trailer-*.mp4 dist/trailer/
+  cp docs/readme/trailer-phone.jpg dist/trailer/phone.jpg; cp docs/readme/trailer-pc.jpg dist/trailer/pc.jpg
+fi
 if git remote get-url origin >/dev/null 2>&1; then
   git fetch -q --no-tags origin +refs/heads/gh-pages:refs/remotes/origin/gh-pages 2>/dev/null || true
 fi

@@ -10,9 +10,11 @@
 ### Watch the trailer
 
 <p>
-  <a href="promo/mythara-trailer-pc.mp4"><img src="docs/readme/trailer-pc.jpg" width="66%" alt="Play the PC trailer"></a>
-  <a href="promo/mythara-trailer-phone.mp4"><img src="docs/readme/trailer-phone.jpg" width="21%" alt="Play the iPhone and Android trailer"></a>
+  <a href="https://jordircook-spec.github.io/mythara/trailer/?pc"><img src="docs/readme/trailer-pc.jpg" width="66%" alt="Play the PC trailer"></a>
+  <a href="https://jordircook-spec.github.io/mythara/trailer/?phone"><img src="docs/readme/trailer-phone.jpg" width="21%" alt="Play the iPhone and Android trailer"></a>
 </p>
+
+The video files: [PC](promo/mythara-trailer-pc.mp4) and [iPhone and Android](promo/mythara-trailer-phone.mp4).
 
 <p>
   <img src="docs/readme/1-skills.jpg" width="24%" alt="Mining, with every vein showing its own mastery">
