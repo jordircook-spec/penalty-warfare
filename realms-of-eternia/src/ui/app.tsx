@@ -61,7 +61,7 @@ const taskPage = () => { const t = app.g.s.task; if (!t) return go('skills'); if
 /** what you are doing, always in reach */
 function Now() {
   const g = app.g, t = g.s.task, f = g.s.fight
-  if (!t) return <div class="now idle"><button type="button" class="what" onClick={() => go('skills')}><Art k="items/last_lantern" s={36} /><span><b>Nothing underway</b><small>Choose a skill or a fight, and it carries on without you</small></span></button><Btn kind="gold sm" onClick={() => go('skills')}>Choose</Btn></div>
+  if (!t) return <div class="now idle"><button type="button" class="what" onClick={() => go('skills')}><Art k="items/last_lantern" s={36} /><span><b>Nothing underway</b><small>Pick a skill or a fight to begin</small></span></button><Btn kind="gold sm" onClick={() => go('skills')}>Choose</Btn></div>
   const a = t.kind === 'skill' ? ACTIVITY[t.id] : null
   const left = a ? Math.min(g.canMake(a), t.goal ? t.goal - t.done : Infinity) : Infinity
   const ms = a ? g.rateNow().ms : 0
