@@ -4,6 +4,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { setMood } from '../audio/music'
 import { hush, play, setVolume, SKILL_SOUND, wake } from '../audio/sound'
 import { ACTIVITY, BY_SKILL } from '../data/activities'
+import { LEGEND } from '../data/legends'
 import { ITEMS } from '../data/items'
 import { ACHIEVEMENT, PET } from '../data/meta'
 import { MONSTER } from '../data/monsters'
@@ -113,7 +114,7 @@ function hear(e: GameEvent) {
     case 'level': {
       play('level')
       const u = unlocksAt(e.skill, e.level)
-      toast({ tone: 'gold', big: true, icon: `skills/${e.skill}`, text: `${SKILL[e.skill].name} ${e.level}`, sub: e.level === 99 ? 'Mastered. A cape of accomplishment is in your bank.' : u.length ? `Now open: ${u.slice(0, 3).map((a) => a.name).join(', ')}${u.length > 3 ? ` and ${u.length - 3} more` : ''}` : undefined })
+      toast({ tone: 'gold', big: true, icon: `skills/${e.skill}`, text: `${SKILL[e.skill].name} ${e.level}`, sub: e.level === 99 ? 'Mastered. A cape of accomplishment is in your bank.' : e.level === 200 ? `The summit. ${ITEMS[LEGEND[e.skill]].name} is in your bank.` : e.level > 99 ? 'Your permanent bonus has grown.' : u.length ? `Now open: ${u.slice(0, 3).map((a) => a.name).join(', ')}${u.length > 3 ? ` and ${u.length - 3} more` : ''}` : undefined })
       note(`skills/${e.skill}`, `${SKILL[e.skill].name} reached level ${e.level}`, 'gold')
       break
     }

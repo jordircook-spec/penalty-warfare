@@ -4,7 +4,7 @@ import { MONSTER, BOSSES, mobHit, mobHp } from '../data/monsters'
 import { OPPOSES, PRAYER, SPELL, SPELLS } from '../data/magic'
 import { DUNGEON } from '../data/world'
 import { PETS } from '../data/meta'
-import type { Ability, Monster, SkillId, Spell, StatusId, Style, WeaponKind } from './types'
+import type { Ability, Equip, Monster, SkillId, Spell, StatusId, Style, WeaponKind, WeaponSpecial } from './types'
 import type { Game } from './game'
 import { SLOTS } from './game'
 import type { Foe, Fight, Stance, StatusMap } from './state'
@@ -14,11 +14,12 @@ export const STANCES: Record<Style, { id: Stance; name: string; text: string }[]
   ranged: [{ id: 'accurate', name: 'Accurate', text: 'Trains Ranged. More accurate' }, { id: 'rapid', name: 'Rapid', text: 'Trains Ranged. 12% faster' }, { id: 'longrange', name: 'Longrange', text: 'Trains Ranged and Defence. Harder to hit' }],
   magic: [{ id: 'standard', name: 'Focused', text: 'Trains Magic' }, { id: 'warding', name: 'Warding', text: 'Trains Magic and Defence. Harder to hit' }],
 }
-export const SPECIALS: Record<WeaponKind, { name: string; text: string; mult: number; hits?: number; sure?: boolean; status?: [StatusId, number, number]; heal?: number }> = {
+export const SPECIALS: Record<WeaponKind, WeaponSpecial> = {
   dagger: { name: 'Flurry', text: 'Four stabs at 65% damage', mult: 0.65, hits: 4 }, sword: { name: 'Riposte', text: '190% damage that cannot miss', mult: 1.9, sure: true }, scimitar: { name: 'Crescent', text: '160% damage and a deep bleed', mult: 1.6, status: ['bleed', 35, 6] }, battleaxe: { name: 'Hew', text: '230% damage', mult: 2.3 },
   warhammer: { name: 'Shatter', text: '180% damage; the foe takes 20% more for 8 seconds', mult: 1.8, status: ['curse', 20, 8] }, greatsword: { name: 'Sweep', text: '240% damage, heals 10% of it', mult: 2.4, heal: 10 }, bow: { name: 'Volley', text: 'Three arrows at 80% damage', mult: 0.8, hits: 3 }, longbow: { name: 'Heartseeker', text: '230% damage that cannot miss', mult: 2.3, sure: true },
   staff: { name: 'Overload', text: '210% spell damage', mult: 2.1 }, unarmed: { name: 'Haymaker', text: '180% damage', mult: 1.8 },
 }
+export const specialOf = (w?: Equip) => w?.special ?? SPECIALS[w?.kind ?? 'unarmed']
 export const STATUS: Record<StatusId, { name: string; text: (p: number) => string; colour: string }> = {
   poison: { name: 'Poison', text: (p) => `${p} damage each second`, colour: '#6fbf3f' }, bleed: { name: 'Bleeding', text: (p) => `${p} damage each second`, colour: '#c0392b' }, burn: { name: 'Burning', text: (p) => `${p} damage each second`, colour: '#f0802a' }, stun: { name: 'Stunned', text: () => 'Cannot act', colour: '#e8d060' },
   chill: { name: 'Chilled', text: (p) => `Attacks ${p}% slower`, colour: '#7fd0f0' }, weaken: { name: 'Weakened', text: (p) => `Deals ${p}% less damage`, colour: '#a08060' }, curse: { name: 'Cursed', text: (p) => `Takes ${p}% more damage`, colour: '#a050d0' }, blind: { name: 'Blinded', text: (p) => `${p}% less accurate`, colour: '#9098a0' },
@@ -28,7 +29,7 @@ const isContract = (g: Game, id: string) => g.s.contract?.monster === id && g.s.
 
 export function chance(a: number, d: number) { return a > d ? 1 - (d + 2) / (2 * (a + 1)) : a / (2 * (d + 1)) }
 
-/** the spell that will really be cast: the chosen one, or the best the runes allow */
+/** the spell that will really be cast: the chosen one, or the best that level and runes allow */
 export function affordable(g: Game, sp: Spell) {
   const el = g.weapon()?.element
   return sp.runes.every(([r, n]) => (el && r === `${el}_rune`) || g.has(r, n))
@@ -234,8 +235,7 @@ function attack(g: Game) {
       if (more) { g.take(id, more); s.ammo = more } else { g.toast(`You are out of ${ITEMS[id].name}s.`, 'bad', ITEMS[id].icon) }
     }
   }
-  const kind = a.weapon?.kind ?? 'unarmed'
-  const sp = SPECIALS[kind]
+  const sp = specialOf(a.weapon)
   const special = f.energy >= 100 && (f.special || s.auto.special)
   if (special) { f.energy = 0; f.special = false } else f.energy = Math.min(100, f.energy + a.speed / 230)
   const [pid, pw] = a.weapon?.passive ?? ['', 0]
@@ -266,7 +266,7 @@ function attack(g: Game) {
     if (pid === 'chill' && g.rng.chance(pw)) afflict(foe.status, 'chill', 25, 6)
     if (pid === 'stun' && g.rng.chance(pw) && !b.m.boss) { afflict(foe.status, 'stun', 1, 2); foe.next += 2000 } else if (pid === 'stun' && b.m.boss && g.rng.chance(pw / 2)) foe.next += 1000
     if (a.spell?.status && g.rng.chance(a.spell.status[3])) afflict(foe.status, a.spell.status[0], a.spell.status[1], a.spell.status[2])
-    if (special && sp.status) afflict(foe.status, sp.status[0], sp.status[0] === 'bleed' ? (a.max * sp.status[1]) / 100 / 2 : sp.status[1], sp.status[2])
+    if (special && sp.status) afflict(foe.status, sp.status[0], ['bleed', 'burn', 'poison'].includes(sp.status[0]) ? (a.max * sp.status[1]) / 100 / 2 : sp.status[1], sp.status[2])
     const heal = (pid === 'leech' ? pw : 0) + g.mod('lifesteal') + (a.spell?.leech ?? 0) + (special ? sp.heal ?? 0 : 0)
     if (heal) mend(g, (Math.min(dmg, foe.hp) * heal) / 100)
     if (deal(g, dmg, special ? 'special' : crit ? 'crit' : 'hit')) return

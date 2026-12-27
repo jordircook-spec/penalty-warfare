@@ -10,7 +10,8 @@ import { Game, HOUR } from '../src/engine/game'
 import { exportSave, importSave, pack, repair, Saver, unpack, type SaveStore } from '../src/engine/save'
 import { newSave } from '../src/engine/state'
 import { credit } from '../src/engine/time'
-import { levelFor, masteryFor, masteryLevelFor, xpFor } from '../src/engine/xp'
+import { levelFor, masteryFor, masteryLevelFor, TOP_LEVEL, xpFor } from '../src/engine/xp'
+import { LEGEND, LEGENDS } from '../src/data/legends'
 
 const fresh = (seed = 7) => new Game(newSave('Test', Date.UTC(2026, 0, 5), seed))
 /** a character who can do anything */
@@ -34,8 +35,47 @@ describe('databases', () => {
   it('have no broken references', () => expect(validate()).toEqual([]))
   it('need levels in order within each skill group, and never ask for more than 99', () => { for (const a of ACTIVITIES) { expect(a.level).toBeGreaterThan(0); expect(a.level).toBeLessThanOrEqual(99); expect(a.ms).toBeGreaterThanOrEqual(1000) } })
 })
+describe('beyond 99', () => {
+  it('goes on to 200 without a level ever costing less than the one before', () => {
+    expect(TOP_LEVEL).toBe(200)
+    for (let l = 3; l <= 200; l++) expect(xpFor(l) - xpFor(l - 1)).toBeGreaterThanOrEqual(xpFor(l - 1) - xpFor(l - 2))
+  })
+  it('gives the weapon of the skill once, exactly at 200, and stops there', () => {
+    for (const k of SKILL_IDS) {
+      const g = maxed(), w = LEGEND[k]
+      g.s.xp[k] = xpFor(200) - 10; g.dirty()
+      expect(g.shown(k)).toBe(199); expect(g.count(w)).toBe(0); expect(g.level(k)).toBe(99)
+      g.give(w, 1); expect(g.canEquip(w).ok).toBe(false); g.take(w, 1)
+      g.addXp(k, 1000)
+      expect(g.shown(k)).toBe(200); expect(g.count(w)).toBe(1); expect(g.equip(w).ok).toBe(true)
+      g.addXp(k, 5_000_000)
+      expect(g.shown(k)).toBe(200); expect(g.count(w)).toBe(0)
+    }
+    expect(new Set(LEGENDS).size).toBe(SKILL_IDS.length)
+  })
+  it('makes every level past 99 worth something', () => {
+    const g = maxed(), a = ACTIVITY.pine ?? ACTIVITIES.find((x) => x.skill === 'woodcutting')!, before = g.rate(a)
+    g.s.xp.woodcutting = xpFor(150); g.dirty()
+    const mid = g.rate(a)
+    g.s.xp.woodcutting = xpFor(200); g.dirty()
+    const top = g.rate(a)
+    expect(mid.xpHour).toBeGreaterThan(before.xpHour * 1.3); expect(top.xpHour).toBeGreaterThan(mid.xpHour); expect(top.ms).toBeLessThan(mid.ms)
+  })
+  it('lets every one of the weapons win a fight', () => {
+    for (const k of SKILL_IDS) {
+      const g = maxed(); for (const q of SKILL_IDS) g.s.xp[q] = xpFor(200)
+      g.dirty(); g.give(LEGEND[k], 1); for (const r of Object.keys(ITEMS).filter((i) => i.endsWith('_rune'))) g.give(r, 5000)
+      g.give('steel_arrow', 5000); expect(g.equip(LEGEND[k]).ok).toBe(true); if (g.style() === 'ranged') g.equip('steel_arrow')
+      g.s.hp = g.maxHp(); g.s.auto.special = true
+      const foe = MONSTERS.filter((m) => !m.boss && !m.slayer && g.meets(m.req)).sort((x, y) => y.level - x.level)[0]
+      expect(g.start({ kind: 'fight', id: foe.id, goal: 0 }).ok).toBe(true)
+      const was = g.s.kills[foe.id]; g.advance(5 * 60_000)
+      expect(g.s.kills[foe.id], `${LEGEND[k]} against ${foe.name}`).toBeGreaterThan(was)
+    }
+  })
+})
 describe('experience', () => {
-  it('rises steadily and round-trips', () => { for (let l = 2; l <= 120; l++) { expect(xpFor(l)).toBeGreaterThan(xpFor(l - 1)); expect(levelFor(xpFor(l), 120)).toBe(l); expect(levelFor(xpFor(l) - 1, 120)).toBe(l - 1) } })
+  it('rises steadily and round-trips', () => { for (let l = 2; l <= TOP_LEVEL; l++) { expect(xpFor(l)).toBeGreaterThan(xpFor(l - 1)); expect(levelFor(xpFor(l), TOP_LEVEL)).toBe(l); expect(levelFor(xpFor(l) - 1, TOP_LEVEL)).toBe(l - 1) } })
   it('gives mastery a steadier climb to the same place', () => { for (let l = 2; l <= 99; l++) { expect(masteryLevelFor(masteryFor(l))).toBe(l); expect(masteryFor(l)).toBeGreaterThanOrEqual(xpFor(l)) } expect(masteryFor(99) / xpFor(99)).toBeCloseTo(1, 1) })
   it('caps at 99 for requirements', () => expect(levelFor(1e12)).toBe(99))
 })

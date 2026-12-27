@@ -7,7 +7,9 @@ import { SKILL } from '../../data/skills'
 import type { GameEvent, Tally } from '../../engine/game'
 import type { SkillId } from '../../engine/types'
 import type { Save } from '../../engine/state'
-import { levelFor as levelAt } from '../../engine/xp'
+import { levelFor, TOP_LEVEL } from '../../engine/xp'
+
+const levelAt = (xp: number) => levelFor(xp, TOP_LEVEL)
 import { dur, fmt } from '../format'
 import { Art, artUrl, Btn, Cell, Gold, hasArt, Icon, rar } from '../kit'
 import { app, begin, bump, heard, settle } from '../store'

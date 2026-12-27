@@ -6,7 +6,7 @@ import { SKILL, SKILL_IDS } from '../../data/skills'
 import { NPC } from '../../data/world'
 import { taskName } from '../../engine/game'
 import type { SkillId } from '../../engine/types'
-import { masteryProgress, progress } from '../../engine/xp'
+import { masteryProgress, progress, TOP_LEVEL } from '../../engine/xp'
 import { dur, fmt } from '../format'
 import { Art, Bar, Btn, Cell, Head, Icon, Panel } from '../kit'
 import { app, go, open, since } from '../store'
@@ -17,7 +17,7 @@ import { MonsterSheet } from './combat'
 /** what is close, so there is always one more thing */
 function nearly() {
   const g = app.g, out: { icon: string; text: string; sub: string; pct: number; go: () => void }[] = []
-  for (const k of SKILL_IDS) { const p = progress(g.s.xp[k]); if (g.s.xp[k] > 0 && p.level < 99 && p.pct > 55) { const nx = ACTIVITIES.find((a) => a.skill === k && a.level === p.level + 1); out.push({ icon: `skills/${k}`, text: `${SKILL[k].name} ${p.level + 1}`, sub: nx ? `Opens ${nx.name}` : `${fmt(p.need - p.into)} XP to go`, pct: p.pct + (nx ? 12 : 0), go: () => go('skill', k) }) } }
+  for (const k of SKILL_IDS) { const p = progress(g.s.xp[k]); if (g.s.xp[k] > 0 && p.level < TOP_LEVEL && p.pct > 55) { const nx = ACTIVITIES.find((a) => a.skill === k && a.level === p.level + 1); out.push({ icon: `skills/${k}`, text: `${SKILL[k].name} ${p.level + 1}`, sub: nx ? `Opens ${nx.name}` : `${fmt(p.need - p.into)} XP to go`, pct: p.pct + (nx ? 12 : 0), go: () => go('skill', k) }) } }
   for (const id in g.s.mastery) { const p = masteryProgress(g.s.mastery[id]); if (p.level < 99 && p.pct > 80 && ACTIVITY[id]) out.push({ icon: ACTIVITY[id].icon, text: `${ACTIVITY[id].name} mastery ${p.level + 1}`, sub: 'Nearly there', pct: p.pct - 12, go: () => open(() => <ActivitySheet a={ACTIVITY[id]} />) }) }
   return out.sort((a, b) => b.pct - a.pct).slice(0, 4)
 }
@@ -33,7 +33,7 @@ export function Home() {
   return (
     <>
       <Head region={a ? SCENE[a.skill as SkillId]! : 'hearthmere'} title={`Well met, ${s.name}`} sub={`Total level ${fmt(g.total())}. Combat ${g.combatLevel()}. Away for up to ${g.offlineHours()} hours.`} />
-      {a && t ? <button type="button" class="doing" onClick={() => go('skill', a.skill)}><Art k={a.icon} s={84} /><span><b>{taskName(t)}</b><small>{SKILL[a.skill].name} {Math.min(99, g.level(a.skill))} · {fmt(g.rateNow().xpHour)} XP an hour · {fmt(t.done)} done</small><Bar cls="gold tall" f={() => { const x = app.g.s.task; return !x || x.stun || x.kind !== 'skill' ? 0 : (x.t + since()) / app.g.rateNow().ms }} label="Progress" /><Bar pct={progress(s.xp[a.skill]).pct} cls="xp" label="Level progress" /></span></button>
+      {a && t ? <button type="button" class="doing" onClick={() => go('skill', a.skill)}><Art k={a.icon} s={84} /><span><b>{taskName(t)}</b><small>{SKILL[a.skill].name} {g.shown(a.skill)} · {fmt(g.rateNow().xpHour)} XP an hour · {fmt(t.done)} done</small><Bar cls="gold tall" f={() => { const x = app.g.s.task; return !x || x.stun || x.kind !== 'skill' ? 0 : (x.t + since()) / app.g.rateNow().ms }} label="Progress" /><Bar pct={progress(s.xp[a.skill]).pct} cls="xp" label="Level progress" /></span></button>
         : t ? <button type="button" class="doing" onClick={() => go('combat')}><Art k="items/steel_sword" s={84} /><span><b>{taskName(t)}</b><small>{fmt(s.fight?.kills ?? 0)} defeated so far</small></span></button>
           : <Panel title="Pick something to do"><p>Anything you start keeps going until it runs out, even with the game closed.</p><div class="starters">{(['woodcutting', 'mining', 'fishing', 'foraging'] as SkillId[]).map((k) => <button type="button" key={k} onClick={() => go('skill', k)}><Art k={`skills/${k}`} s={64} /><b>{SKILL[k].name}</b></button>)}</div></Panel>}
       {q && <button type="button" class={`quest ${qp && g.questReady(q.id) ? 'ready' : ''}`} onClick={() => open(() => <QuestSheet q={q} />)}><Art k={NPC[q.giver].art} s={72} /><span><b>{q.name}</b><small>{qp && o ? stepText(o) : q.blurb}</small>{qp && qp[1] > 1 && <Bar pct={(qp[0] / qp[1]) * 100} cls="mini gold" />}</span><i>{qp ? (g.questReady(q.id) ? <em>Ready</em> : 'Quest') : <em>New</em>}</i></button>}

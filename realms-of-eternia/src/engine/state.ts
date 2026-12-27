@@ -94,6 +94,7 @@ export interface Save {
   hp: number
   faith: number
   stance: Record<Style, Stance>
+  /** the chosen attack spell, or empty for the best the hero can cast */
   spell: string
   curse?: string
   ward?: string
@@ -141,7 +142,7 @@ export function newSave(name: string, now: number, seed = (now ^ (Math.random() 
     created: now, clock: 0, last: now, rng: seed, gold: 40,
     xp: Object.fromEntries(SKILL_IDS.map((k) => [k, k === 'hitpoints' ? xpFor(10) : 0])) as Save['xp'], mastery: {}, pool: {},
     bank: { shrimp: 12, bronze_arrow: 40, wisp_rune: 60, gale_rune: 60 }, order: ['shrimp', 'bronze_arrow', 'wisp_rune', 'gale_rune'], locked: {}, tabs: [],
-    equip: { cape: 'travellers_cloak' }, ammo: 0, food: [null, null], foodAt: 0, loadouts: [], hp: 100, faith: 20, stance: { melee: 'accurate', ranged: 'accurate', magic: 'standard' }, spell: 'gale_dart', prayers: [],
+    equip: { cape: 'travellers_cloak' }, ammo: 0, food: [null, null], foodAt: 0, loadouts: [], hp: 100, faith: 20, stance: { melee: 'accurate', ranged: 'accurate', magic: 'standard' }, spell: '', prayers: [],
     auto: { special: true, retreat: true, repeat: true, potion: false, meal: false, contract: false }, buffs: [], hearth: { pct: 0, left: 0 }, task: null, queue: [], fight: null, plots: {}, expeditions: [], survey: {}, secrets: {}, flags: {}, regions: { hearthmere: 1 },
     upgrades: {}, rooms: {}, trophies: [], talents: {}, stars: 0, pets: {}, petOut: [], quests: {}, questsDone: {}, contract: null, contractsRow: 0, log: { travellers_cloak: 1, meridian_shard: 1, shrimp: 12, bronze_arrow: 40, wisp_rune: 60, gale_rune: 60 },
     kills: {}, best: {}, achieved: {}, stats: {}, daily: { day: '', tasks: [], week: '', weekly: [] }, season: { id: 'embers', xp: 0, claimed: [], tokens: 0, frames: ['plain'], banners: ['hearthmere'], titles: [] }, shop: { day: '', bought: {} }, trades: [],

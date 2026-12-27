@@ -1,6 +1,7 @@
 /** Joins the databases together: works out where every item comes from and what it is for, and checks that nothing points at something missing. */
 import { ACTIVITIES, ACTIVITY, CROPS, PLOTS } from './activities'
 import { CAPES } from './capes'
+import { LEGEND } from './legends'
 import { ITEMS } from './items'
 import { OPENABLES } from './loot'
 import { PRAYERS, SPELLS } from './magic'
@@ -45,6 +46,7 @@ for (const [id, o] of Object.entries(OPENABLES)) { const total = o.table.reduce(
 for (const q of QUESTS) for (const [i] of q.reward.items ?? []) add(SOURCES, i, { text: `Quest: ${q.name}`, icon: `people/${q.giver}`, go: ['quests', q.id] })
 for (const r of REGIONS) for (const x of r.secrets) for (const [i] of x.reward?.items ?? []) add(SOURCES, i, { text: `Hidden in ${r.name}`, icon: `regions/${r.id}`, go: ['region', r.id] })
 for (const t of TRACK) for (const [i] of t.items ?? []) add(SOURCES, i, { text: `Season tier ${t.tier}`, icon: 'items/candle', go: ['season'] })
+for (const k in LEGEND) add(SOURCES, LEGEND[k as SkillId], { text: `Reach level 200 in ${SKILL[k as SkillId].name}`, icon: `skills/${k}`, go: ['skill', k] })
 for (const id of CAPES) { const k = id.slice(5); add(SOURCES, id, { text: k === 'eternity' ? 'Reach level 99 in every skill' : `Reach level 99 in ${SKILL[k as SkillId].name}`, icon: `skills/${k}`, go: k === 'eternity' ? ['skills'] : ['skill', k] }) }
 for (const s of SPELLS) for (const [i] of s.runes) add(USES, i, { text: `Cast ${s.name}`, icon: s.icon, go: ['combat', 'spells'] })
 for (const r of ROOMS) for (const t of r.tiers) for (const [i] of t.cost) add(USES, i, { text: `Build: ${r.name}`, icon: r.icon, go: ['character', 'house'] })

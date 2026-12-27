@@ -6,7 +6,7 @@ Release 1. Counts come from `npm run validate`.
 | --- | --- | --- |
 | Skills | 25 | 42 |
 | Activities | 444 | |
-| Items | 574 | |
+| Items | 599 | |
 | Monsters | 73 | 150 |
 | Bosses | 15 | 20 |
 | Quests | 35 | 100 |
@@ -16,13 +16,13 @@ Release 1. Counts come from `npm run validate`.
 | Dungeons | 9, and the Endless Stair | |
 | Expeditions | 10 | |
 | Shops | 18 | |
-| Achievements | 164 | several hundred |
+| Achievements | 169 | several hundred |
 | Pets | 26 | |
 | House rooms | 10 | |
 
 ## Working
 
-- **Skills.** Timers, queue, goals, mastery and mastery pools, milestones, capes at 99.
+- **Skills.** Timers, queue, goals, mastery and mastery pools, milestones, capes at 99. Levels go on to 200: each one past 99 adds a permanent bonus, and 200 gives that skill's own weapon.
 - **Time away.** The same rules as watching, a limit that can be raised, a report on return, and a clock that cannot be wound forward for profit.
 - **Bank and gear.** Tabs, search, sort, locks, bulk selling, loadouts, 14 tiers of equipment, dismantling, sources and uses for every item.
 - **Fighting.** Three styles with stances, special attacks, status effects, bracing against wind-ups, automatic food, potions, spells, prayers, Slayer contracts, loot, boss times.

@@ -2,14 +2,15 @@
 import { useMemo, useState } from 'preact/hooks'
 import { ACTIVITIES, ACTIVITY, BY_SKILL, CROPS, PLOTS } from '../../data/activities'
 import { ITEMS } from '../../data/items'
+import { BEYOND, LEGEND } from '../../data/legends'
 import { OPENABLES } from '../../data/loot'
 import { PRAYERS } from '../../data/magic'
 import { BOSSES, MONSTER } from '../../data/monsters'
 import { SKILL } from '../../data/skills'
 import { REGION } from '../../data/world'
 import type { Activity, Crop, SkillId } from '../../engine/types'
-import { masteryProgress, progress, xpFor } from '../../engine/xp'
-import { dur, fmt, full, odds, pct, secs } from '../format'
+import { masteryProgress, progress, TOP_LEVEL, xpFor } from '../../engine/xp'
+import { dur, fmt, full, modText, odds, pct, secs } from '../format'
 import { Art, Bar, Btn, Cell, Empty, Head, Icon, ModList, Need, Panel, rar, Sheet, Tabs } from '../kit'
 import { act, app, bump, close, go, open, since, useGame } from '../store'
 import { ItemSheet } from '../item'
@@ -24,6 +25,14 @@ export function startOrStop(id: string) {
   if (t?.kind === 'skill' && t.id === id) { g.stop(); bump(); return }
   act(g.start({ kind: 'skill', id, goal: quick[id] ?? 0 }))
 }
+/** what lies past 99: a bonus for every level, and the weapon at 200 */
+function Beyond({ k }: { k: SkillId }) {
+  const g = app.g, lv = g.shown(k), n = Math.max(0, lv - 99), w = ITEMS[LEGEND[k]], name = (id: string) => SKILL[id as SkillId]?.name ?? id
+  return <button type="button" class={`beyond ${n ? 'on' : ''} ${lv >= TOP_LEVEL ? 'got' : ''}`} onClick={() => open(() => <ItemSheet id={w.id} />)}>
+    <Art k={w.icon} s={72} /><span><small>{lv >= TOP_LEVEL ? 'The summit, reached' : 'Level 200'}</small><b>{w.name}</b>
+      <em>{n ? <>From {n} level{n > 1 ? 's' : ''} past 99: {Object.entries(BEYOND[k]).map(([m, v]) => modText(m, v * n, name)).join(', ')}</> : <>Each level past 99 adds {Object.entries(BEYOND[k]).map(([m, v]) => fine(m, v, name)).join(' and ')}, for good</>}</em></span></button>
+}
+const fine = (m: string, v: number, name: (id: string) => string) => modText(m, 1, name).replace(/^\+1/, `+${v}`)
 function Card({ a, i }: { a: Activity; i?: number }) {
   const g = app.g, s = g.s
   const t = s.task, on = t?.kind === 'skill' && t.id === a.id
@@ -92,8 +101,8 @@ function PoolSheet({ k }: { k: SkillId }) {
 }
 function Milestones({ k }: { k: SkillId }) {
   const g = app.g, lv = g.level(k)
-  const list = useMemo(() => [...ACTIVITIES.filter((a) => a.skill === k).map((a) => ({ level: a.level, icon: a.icon, text: a.name })), ...(k === 'farming' ? [...CROPS.map((c) => ({ level: c.level, icon: c.icon, text: `Grow ${c.name}` })), ...PLOTS.map((p) => ({ level: p.level, icon: 'items/compost', text: `Plot: ${p.name}` }))] : []), ...(k === 'prayer' ? PRAYERS.map((p) => ({ level: p.level, icon: p.icon, text: p.name })) : []), ...Object.values(ITEMS).filter((i) => i.equip?.req[k] && !i.equip.passiveText?.startsWith('+9')).filter((i) => !['smithing', 'crafting', 'fletching'].includes(k)).map((i) => ({ level: i.equip!.req[k]!, icon: i.icon, text: `Wear ${i.name}` }))].sort((a, b) => a.level - b.level), [k])
-  return <Sheet title={`${SKILL[k].name} milestones`} icon={`skills/${k}`}><div class="miles">{list.map((x, i) => <div key={i} class={lv >= x.level ? 'got' : ''}><b>{x.level}</b><Art k={x.icon} s={30} /><span>{x.text}</span></div>)}<div class={lv >= 99 ? 'got' : ''}><b>99</b><Art k={`capes/${k}`} s={30} /><span>{SKILL[k].name} cape: {SKILL[k].cape.text}</span></div></div></Sheet>
+  const list = useMemo(() => [...ACTIVITIES.filter((a) => a.skill === k).map((a) => ({ level: a.level, icon: a.icon, text: a.name })), ...(k === 'farming' ? [...CROPS.map((c) => ({ level: c.level, icon: c.icon, text: `Grow ${c.name}` })), ...PLOTS.map((p) => ({ level: p.level, icon: 'items/compost', text: `Plot: ${p.name}` }))] : []), ...(k === 'prayer' ? PRAYERS.map((p) => ({ level: p.level, icon: p.icon, text: p.name })) : []), ...Object.values(ITEMS).filter((i) => i.equip?.req[k] && i.id !== LEGEND[k] && !i.equip.passiveText?.startsWith('+9')).filter((i) => !['smithing', 'crafting', 'fletching'].includes(k)).map((i) => ({ level: i.equip!.req[k]!, icon: i.icon, text: `Wear ${i.name}` }))].sort((a, b) => a.level - b.level), [k])
+  return <Sheet title={`${SKILL[k].name} milestones`} icon={`skills/${k}`}><div class="miles">{list.map((x, i) => <div key={i} class={lv >= x.level ? 'got' : ''}><b>{x.level}</b><Art k={x.icon} s={30} /><span>{x.text}</span></div>)}<div class={lv >= 99 ? 'got' : ''}><b>99</b><Art k={`capes/${k}`} s={30} /><span>{SKILL[k].name} cape: {SKILL[k].cape.text}</span></div></div><Beyond k={k} /></Sheet>
 }
 
 /** how long at this rate, for the skill being trained */
@@ -104,7 +113,7 @@ function Pace({ id }: { id: SkillId }) {
   if (!(rate > 0)) return null
   const at = (l: number) => dur(((xpFor(l) - xp) / rate) * 3_600_000)
   const next = (BY_SKILL[id] ?? []).filter((a) => a.level > lv).sort((a, b) => a.level - b.level)[0]
-  return <p class="pace"><span><b>{fmt(rate)}</b> XP an hour</span>{p.level < 120 && <span>Level {p.level + 1} in <b>{at(p.level + 1)}</b></span>}{next && next.level > p.level + 1 && <span>{next.name} in <b>{at(next.level)}</b></span>}</p>
+  return <p class="pace"><span><b>{fmt(rate)}</b> XP an hour</span>{p.level < TOP_LEVEL && <span>Level {p.level + 1} in <b>{at(p.level + 1)}</b></span>}{next && next.level > p.level + 1 && <span>{next.name} in <b>{at(next.level)}</b></span>}</p>
 }
 export function SkillPage({ id }: { id: SkillId }) {
   const def = SKILL[id]
@@ -112,13 +121,14 @@ export function SkillPage({ id }: { id: SkillId }) {
   const g = app.g, p = progress(g.s.xp[id])
   return (
     <div class="skillpage" style={{ '--c': def.colour }}>
-      <Head region={SCENE[id]!} icon={`skills/${id}`} title={def.name} sub={def.desc} right={<div class="lvl"><b>{p.level}</b><span>/99</span></div>}>
-        <div class="xprow"><Bar pct={p.pct} cls="xp tall" label="Experience">{p.level >= 120 ? full(g.s.xp[id]) : `${full(p.into)} / ${full(p.need)} XP to level ${p.level + 1}`}</Bar><Pace id={id} /></div>
+      <Head region={SCENE[id]!} icon={`skills/${id}`} title={def.name} sub={def.desc} right={<div class="lvl"><b>{p.level}</b><span>/{p.level < 99 ? 99 : TOP_LEVEL}</span></div>}>
+        <div class="xprow"><Bar pct={p.pct} cls="xp tall" label="Experience">{p.level >= TOP_LEVEL ? full(g.s.xp[id]) : `${full(p.into)} / ${full(p.need)} XP to level ${p.level + 1}`}</Bar><Pace id={id} /></div>
       </Head>
       <div class="tools">
         {def.mastery && <button type="button" class="pool" onClick={() => open(() => <PoolSheet k={id} />)}><Icon n="star" s={16} /><span>Mastery pool</span><Bar pct={g.poolPct(id)} cls="star" label="Mastery pool" /><b>{pct(g.poolPct(id))}</b></button>}
         <Btn kind="sm" onClick={() => open(() => <Milestones k={id} />)}>Milestones</Btn>
       </div>
+      {p.level >= 99 && <Beyond k={id} />}
       {id === 'farming' ? <Farm /> : id === 'slayer' ? <Slayer /> : id === 'cartography' ? <Maps /> : ['attack', 'strength', 'defence', 'hitpoints', 'ranged', 'magic'].includes(id) ? <Train id={id} /> : <Acts id={id} />}
       {id === 'prayer' && <PrayerBook />}
     </div>

@@ -165,7 +165,7 @@ def tuft(c='#6a8a3a', n=16, h=.35, seed=0, em=None):
         b = len(V)
         V += [(x - w, y, 0), (x + w, y, 0), (x + lx * .5 + w * .7, y + ly * .5, hh * .6), (x + lx * .5 - w * .7, y + ly * .5, hh * .6), (x + lx, y + ly, hh)]
         F += [(b, b + 1, b + 2, b + 3), (b + 3, b + 2, b + 4)]
-    obj(V, F, mat(c, 0, .7, tuple(x * .55 for x in srgb(c)[:3]), 5, sss=.1, **({'emit': em, 'emit_s': .5} if em else {})), 180)
+    return obj(V, F, mat(c, 0, .7, tuple(x * .55 for x in srgb(c)[:3]), 5, sss=.1, **({'emit': em, 'emit_s': .5} if em else {})), 180)
 
 
 def cottage(roof='#8a6a38', wall='#cbb890', lit='#ffb040', w=1.5, d=1.2, h=1.1, chim=True, seed=0, thatch=True):

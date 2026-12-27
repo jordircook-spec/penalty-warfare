@@ -57,6 +57,15 @@ if (process.argv[1]?.endsWith('saves.ts')) {
   put('early', hero('Wren', 14, 77))
   put('mid', hero('Wren', 48, 1234))
   put('late', hero('Wren', 82, 991, 'magic'))
+  // past 99 in everything, with a few skills at the summit
+  const p = hero('Wren', 99, 2027), pg = new Game(p)
+  for (const k of SKILL_IDS) p.xp[k as SkillId] = Math.max(p.xp[k as SkillId], xpFor(99))
+  pg.dirty(); pg.checkUnlocks()
+  const far: [SkillId, number][] = [['attack', 200], ['woodcutting', 200], ['mining', 200], ['thieving', 200], ['ranged', 200], ['fishing', 163], ['strength', 171], ['smithing', 138], ['cooking', 121], ['hitpoints', 156]]
+  for (const [k, l] of far) pg.addXp(k, Math.max(0, xpFor(l) - p.xp[k] + (l < 200 ? 300_000 : 0)))
+  for (const k of ['attack', 'mining', 'woodcutting', 'ranged', 'thieving'] as const) pg.give(`cape_${k}`, 1)
+  pg.equip('cape_attack'); pg.equip('firstlight'); p.hp = pg.maxHp(); pg.check(); p.last = NOW
+  put('peak', p)
   // left mining and then a queue of fights, eight hours ago
   const a = hero('Wren', 33, 4242, 'melee', NOW - 8 * 3_600_000), g = new Game(a)
   a.upgrades.queue = 2; g.dirty()

@@ -53,7 +53,7 @@ function badge(id: string): number {
   if (id === 'season') return [...g.s.daily.tasks, ...g.s.daily.weekly].filter((t) => !t.claimed && g.taskDone(t) >= t.goal).length + Array.from({ length: g.seasonTier() }, (_, i) => i + 1).filter((t) => !g.s.season.claimed.includes(t)).length
   if (id === 'quests') return Object.keys(g.s.quests).filter((q) => g.questReady(q)).length
   if (id === 'dungeons') return g.s.expeditions.filter((_, i) => g.expeditionReady(i)).length
-  if (id === 'character') return Math.max(0, g.talentPoints() - g.talentSpent())
+  if (id === 'character') return g.talentSpare()
   return 0
 }
 const taskPage = () => { const t = app.g.s.task; if (!t) return go('skills'); if (t.kind === 'skill') go('skill', ACTIVITY[t.id].skill); else go('combat') }
@@ -95,7 +95,7 @@ function More() {
   useGame()
   return <Sheet title="Eternia" icon="items/last_lantern"><div class="tiles">{NAV.map((n) => <button type="button" key={n.id} class={app.page === n.id ? 'on' : ''} onClick={() => go(n.id)}><Art k={n.icon} s={52} /><span>{n.name}</span>{badge(n.id) > 0 && <b class="dot">{badge(n.id)}</b>}</button>)}</div></Sheet>
 }
-const SkillRow = ({ k }: { k: SkillId }) => { const p = progress(app.g.s.xp[k]); const t = app.g.s.task; const on = t?.kind === 'skill' && ACTIVITY[t.id].skill === k; return <button type="button" class={`sk ${app.page === 'skill' && app.arg === k ? 'on' : ''} ${on ? 'busy' : ''}`} onClick={() => go('skill', k)}><Art k={`skills/${k}`} s={26} /><span>{SKILL[k].name}</span><b>{Math.min(99, p.level)}</b></button> }
+const SkillRow = ({ k }: { k: SkillId }) => { const p = progress(app.g.s.xp[k]); const t = app.g.s.task; const on = t?.kind === 'skill' && ACTIVITY[t.id].skill === k; return <button type="button" class={`sk ${app.page === 'skill' && app.arg === k ? 'on' : ''} ${on ? 'busy' : ''}`} onClick={() => go('skill', k)}><Art k={`skills/${k}`} s={26} /><span>{SKILL[k].name}</span><b>{p.level}</b></button> }
 
 function Side() {
   const g = app.g

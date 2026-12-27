@@ -19,7 +19,7 @@ const bannerOf = (b: string) => (b === 'hearth' ? 'rooms/hearth' : REGION[b] ? `
 
 export function Character() {
   const g = app.g, s = g.s, t = s.stats
-  const spare = g.talentPoints() - g.talentSpent()
+  const spare = g.talentSpare()
   const [tab, setTab] = useState<'me' | 'talents' | 'house'>(app.arg === 'talents' ? 'talents' : app.arg === 'house' ? 'house' : 'me')
   const row = (a: string, b: string | number) => <tr><th>{a}</th><td>{b}</td></tr>
   return (
@@ -28,7 +28,7 @@ export function Character() {
       <Tabs items={[['me', 'Profile'], ['talents', 'Talents', spare > 0 ? spare : false], ['house', 'House']]} value={tab} set={setTab} />
       {tab === 'me' && <><div class="row"><Btn kind="gold" onClick={() => open(() => <Look />)}>Change how you look</Btn><Btn onClick={() => go('equipment')}>Equipment</Btn></div>
         <div class="two"><Panel title="Record"><table class="stats wide"><tbody>
-          {row('Total experience', full(g.totalXp()))}{row('Skills at 99', `${SKILL_IDS.filter((k) => g.level(k) >= 99).length} of ${SKILL_IDS.length}`)}{row('Quests finished', Object.keys(s.questsDone).length)}{row('Monsters defeated', fmt(t.kills ?? 0))}{row('Bosses defeated', fmt(t.bosskills ?? 0))}{row('Dungeons cleared', fmt(t.dungeons ?? 0))}{row('Rare finds', fmt(t.uniques ?? 0))}{row('Things found', fmt(Object.keys(s.log).length))}{row('Achievement points', fmt(g.points()))}{row('Gold earned', fmt(t.goldEarned ?? 0))}{row('Defeats', fmt(t.deaths ?? 0))}{row('Time played', dur(s.clock))}{row('Adventuring since', new Date(s.created).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))}</tbody></table></Panel>
+          {row('Total experience', full(g.totalXp()))}{row('Skills at 99', `${SKILL_IDS.filter((k) => g.level(k) >= 99).length} of ${SKILL_IDS.length}`)}{row('Skills at 200', `${SKILL_IDS.filter((k) => g.shown(k) >= 200).length} of ${SKILL_IDS.length}`)}{row('Quests finished', Object.keys(s.questsDone).length)}{row('Monsters defeated', fmt(t.kills ?? 0))}{row('Bosses defeated', fmt(t.bosskills ?? 0))}{row('Dungeons cleared', fmt(t.dungeons ?? 0))}{row('Rare finds', fmt(t.uniques ?? 0))}{row('Things found', fmt(Object.keys(s.log).length))}{row('Achievement points', fmt(g.points()))}{row('Gold earned', fmt(t.goldEarned ?? 0))}{row('Defeats', fmt(t.deaths ?? 0))}{row('Time played', dur(s.clock))}{row('Adventuring since', new Date(s.created).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))}</tbody></table></Panel>
           <Panel title="Trophies" right={<small class="dim">{s.trophies.length} of {g.trophySlots()} stands</small>}>{g.trophySlots() ? <><div class="cells">{s.trophies.map((id) => <Cell key={id} id={id} s={72} onClick={(x) => { g.display(x); bump() }} />)}</div><Btn onClick={() => open(() => <TrophySheet />)}>Choose trophies</Btn></> : <p class="dim">Build a Trophy Hall in your house to put your best finds on show. Each one on a stand is only for looking at, and for being looked at.</p>}</Panel></div></>}
       {tab === 'talents' && <Talents />}
       {tab === 'house' && <House />}
@@ -52,7 +52,7 @@ function TrophySheet() { const g = useGame(); const l = Object.keys(g.s.log).fil
 
 const PATH = { artisan: ['The Artisan', 'For those who make and gather'], warlord: ['The Warlord', 'For those who fight'], warden: ['The Warden', 'For those who endure'] } as const
 function Talents() {
-  const g = app.g, spare = g.talentPoints() - g.talentSpent()
+  const g = app.g, spare = g.talentSpare()
   return <>
     <p>You have <b class="ok">{spare}</b> point{spare === 1 ? '' : 's'} to spend. One comes with every 25 total levels, and one from each Talent Star.</p>
     <div class="paths">{(Object.keys(PATH) as Talent['path'][]).map((p) => <Panel key={p} title={PATH[p][0]}><p class="dim">{PATH[p][1]}</p><div class="tree">{[1, 2, 3, 4, 5].map((ring) => <div class="ring" key={ring}>{TALENTS.filter((t) => t.path === p && t.at[0] === ring).sort((a, b) => a.at[1] - b.at[1]).map((t) => { const n = g.s.talents[t.id] ?? 0, shut = !!t.needs && !g.s.talents[t.needs]; return <button type="button" key={t.id} class={`tal ${n ? 'got' : ''} ${n >= t.max ? 'full' : ''} ${shut ? 'shut' : ''} ${t.keystone ? 'key' : ''}`} onClick={() => open(() => <TalentSheet t={t} />)}><Art k={t.icon} s={t.keystone ? 60 : 48} /><small>{t.name}</small><b>{n}/{t.max}</b></button> })}</div>)}</div></Panel>)}</div>

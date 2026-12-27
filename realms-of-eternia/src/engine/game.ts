@@ -2,7 +2,8 @@
 import { ACTIVITY, CROP, PLOTS } from '../data/activities'
 import { ITEMS, RELICS, UNIQUE_IDS } from '../data/items'
 import '../data/capes'
-import { ROOM, TALENT, PET, PETS, PET_MAX, petScale, ACHIEVEMENTS, ACHIEVEMENT, TRACK, SEASON, COSMETICS, DUNGEONS_META } from '../data/meta'
+import { BEYOND, LEGEND } from '../data/legends'
+import { ROOM, TALENT, TALENTS, PET, PETS, PET_MAX, petScale, ACHIEVEMENTS, ACHIEVEMENT, TRACK, SEASON, COSMETICS, DUNGEONS_META } from '../data/meta'
 import { PRAYER, SPELL } from '../data/magic'
 import { ARTISAN, COMBAT_IDS, GATHERING, SKILL, SKILL_IDS } from '../data/skills'
 import { HIDES, METALS, ROBES } from '../data/tiers'
@@ -13,7 +14,7 @@ import { QUEST, QUESTS } from '../data/quests'
 import { Rng, hash } from './rng'
 import type { Activity, Drop, Mods, Objective, Quest, Requirement, SkillId, Slot, Style } from './types'
 import { newSave, type Save, type Task, type DailyTask } from './state'
-import { levelFor, masteryFor, masteryLevelFor, MAX_LEVEL } from './xp'
+import { levelFor, masteryFor, masteryLevelFor, MAX_LEVEL, TOP_LEVEL } from './xp'
 import * as combat from './combat'
 import { dailyTasks, weeklyTasks } from './dailies'
 
@@ -85,7 +86,9 @@ export class Game {
 
   // ------------------------------------------------------------ levels
   level(k: SkillId, cap = MAX_LEVEL) { return levelFor(this.s.xp[k] ?? 0, cap) }
-  total() { let t = 0; for (const k of SKILL_IDS) t += this.level(k); return t }
+  /** the level as the player sees it, up to 200; formulas use level(), and the levels past 99 count through BEYOND */
+  shown(k: SkillId) { return this.level(k, TOP_LEVEL) }
+  total() { let t = 0; for (const k of SKILL_IDS) t += this.shown(k); return t }
   totalXp() { let t = 0; for (const k of SKILL_IDS) t += this.s.xp[k]; return t }
   combatLevel() {
     const l = (k: SkillId) => this.level(k)
@@ -103,13 +106,14 @@ export class Game {
     let pct = (m['xp.all'] ?? 0) + (m[group] ?? 0) + (m[`xp.${skill}`] ?? 0) + this.hearthPct()
     for (const k of bonusKeys) pct += m[k] ?? 0
     const n = base * (1 + pct / 100)
-    const before = this.level(skill, 120)
+    const before = this.shown(skill)
     this.s.xp[skill] += n
     if (this.tally) { this.tally.xp[skill] = (this.tally.xp[skill] ?? 0) + n; this.tally.from[skill] ??= before }
-    const after = this.level(skill, 120)
+    const after = this.shown(skill)
     if (after > before) {
       for (let l = before + 1; l <= after; l++) { this.emit({ type: 'level', skill, level: l }); this.seasonXp(4 + Math.floor(l / 5)) }
       if (after >= 99 && before < 99) { this.give(`cape_${skill}`, 1); if (SKILL_IDS.every((k) => this.level(k) >= 99)) this.give('cape_eternity', 1) }
+      if (after >= TOP_LEVEL) this.give(LEGEND[skill], 1)
       this.dirty()
       this.checkUnlocks()
       if (skill === 'hitpoints') this.s.hp = Math.min(this.maxHp(), this.s.hp + 10 * (after - before))
@@ -166,6 +170,7 @@ export class Game {
     for (const [id, n] of Object.entries(s.upgrades)) add(UPGRADE[id]?.mods, n)
     for (const id of s.petOut) if (id in s.pets) add(PET[id]?.mods, petScale(this.petLevel(id)))
     for (const k of SKILL_IDS) { const pct = this.poolPct(k); if (pct >= 10) for (const p of SKILL[k].pool ?? []) if (pct >= p.pct) add(p.mods) }
+    for (const k of SKILL_IDS) { const n = this.shown(k) - MAX_LEVEL; if (n > 0) add(BEYOND[k], n) }
     for (const r of REGIONS) for (const x of r.secrets) if (s.secrets[x.id]) add(x.reward?.mods)
     for (const id in s.questsDone) add(QUEST[id]?.reward.mods)
     for (const b of s.buffs) add(ITEMS[b.id]?.buff?.mods)
@@ -353,7 +358,7 @@ export class Game {
   canEquip(id: string): Ok {
     const e = ITEMS[id]?.equip
     if (!e) return no('You cannot wear that')
-    for (const k in e.req) if (this.level(k as SkillId) < e.req[k as SkillId]!) return no(`Needs ${SKILL[k as SkillId].name} ${e.req[k as SkillId]}`)
+    for (const k in e.req) if (this.shown(k as SkillId) < e.req[k as SkillId]!) return no(`Needs ${SKILL[k as SkillId].name} ${e.req[k as SkillId]}`)
     return yes
   }
   equip(id: string): Ok {
@@ -895,6 +900,8 @@ export class Game {
   }
   talentPoints() { return Math.floor(this.total() / 25) + this.s.stars }
   talentSpent() { return Object.values(this.s.talents).reduce((a, b) => a + b, 0) }
+  /** points still worth having: none once every talent is learned */
+  talentSpare() { let left = -this.talentSpent(); for (const t of TALENTS) left += t.max; return Math.max(0, Math.min(left, this.talentPoints() - this.talentSpent())) }
   learn(id: string): Ok {
     const t = TALENT[id]
     const n = this.s.talents[id] ?? 0
@@ -1067,7 +1074,7 @@ export class Game {
     const s = this.s
     const [a, b] = stat.split(':')
     if (b) {
-      if (a === 'level') return this.level(b as SkillId)
+      if (a === 'level') return this.shown(b as SkillId)
       if (a === 'kill') return s.kills[b] ?? 0
       if (a === 'survey') return Math.floor(this.surveyPct(b))
       if (a === 'quest') return b in s.questsDone ? 1 : 0
@@ -1076,6 +1083,7 @@ export class Game {
     switch (stat) {
       case 'total': return this.total()
       case 'nines': return SKILL_IDS.filter((k) => this.level(k) >= 99).length
+      case 'peaks': return SKILL_IDS.filter((k) => this.shown(k) >= TOP_LEVEL).length
       case 'pools': return SKILL_IDS.filter((k) => this.poolPct(k) >= 95).length
       case 'bestiary': return MONSTERS.filter((m) => !m.boss && s.kills[m.id]).length
       case 'bossKinds': return BOSSES.filter((m) => s.kills[m.id]).length

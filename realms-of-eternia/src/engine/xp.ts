@@ -1,9 +1,10 @@
-/** Experience. Skills are quick to begin with, 10.7 million for level 99, and continue to 120. Mastery ends in the same place by a steadier climb. */
+/** Experience. Skills are quick to begin with, 10.7 million for level 99, and go on to 200 at close to the price of the last level before 99. Mastery ends at 99 by a steadier climb. */
 export const MAX_LEVEL = 99
-export const TOP_LEVEL = 120
+export const TOP_LEVEL = 200
 
 const table: number[] = [0, 0]
-for (let l = 1; l < TOP_LEVEL; l++) table.push(table[l] + Math.floor(30 + 3.28 * l * 1.085 ** l))
+const step = (l: number) => 30 + 3.28 * l * 1.085 ** l
+for (let l = 1; l < TOP_LEVEL; l++) table.push(table[l] + Math.floor(l < MAX_LEVEL ? step(l) : step(MAX_LEVEL - 1) * 1.002 ** (l - MAX_LEVEL + 1)))
 const steady: number[] = [0, 0]
 for (let l = 1; l < MAX_LEVEL; l++) steady.push(steady[l] + Math.floor(48 * l ** 0.85 * 1.06 ** l))
 
@@ -21,7 +22,7 @@ const find = (t: number[], xp: number, cap: number) => {
   }
   return lo
 }
-/** The level for an amount of experience; `cap` is 99 for bonuses and requirements, 120 for showing off. */
+/** The level for an amount of experience; `cap` is 99 for formulas and what a skill unlocks; pass TOP_LEVEL for the level a player sees. */
 export const levelFor = (xp: number, cap = MAX_LEVEL) => find(table, xp, cap)
 export const masteryLevelFor = (xp: number) => find(steady, xp, MAX_LEVEL)
 

@@ -55,7 +55,10 @@ export const Panel = ({ title, right, children, cls = '', id }: { title?: Compon
   <section class={`panel ${cls}`} id={id}>{title && <header><h2>{title}</h2>{right && <div class="right">{right}</div>}</header>}{children}</section>
 )
 export function Tabs<T extends string>({ items, value, set }: { items: [T, ComponentChildren, (number | boolean)?][]; value: T; set: (v: T) => void }) {
-  return <div class="tabs" role="tablist">{items.map(([k, t, dot]) => <button key={k} type="button" role="tab" aria-selected={k === value} class={k === value ? 'on' : ''} onClick={() => set(k)}>{t}{dot ? <b class="dot">{dot === true ? '' : dot}</b> : null}</button>)}</div>
+  const row = useRef<HTMLDivElement>(null)
+  // on a phone the chosen tab can start beyond the edge
+  useEffect(() => { const r = row.current, b = r?.querySelector<HTMLElement>('.on'); if (r && b) r.scrollLeft += b.getBoundingClientRect().left - r.getBoundingClientRect().left - (r.clientWidth - b.offsetWidth) / 2 }, [value])
+  return <div class="tabs" role="tablist" ref={row}>{items.map(([k, t, dot]) => <button key={k} type="button" role="tab" aria-selected={k === value} class={k === value ? 'on' : ''} onClick={() => set(k)}>{t}{dot ? <b class="dot">{dot === true ? '' : dot}</b> : null}</button>)}</div>
 }
 export const Gold = ({ n, s = 20 }: { n: number; s?: number }) => <span class="gold"><Art k="items/gold" s={s} />{fmt(n)}</span>
 

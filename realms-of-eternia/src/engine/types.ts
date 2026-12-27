@@ -36,6 +36,8 @@ export type Style = 'melee' | 'ranged' | 'magic'
 export type WeaponKind = 'dagger' | 'sword' | 'scimitar' | 'battleaxe' | 'warhammer' | 'greatsword' | 'bow' | 'longbow' | 'staff' | 'unarmed'
 export type Element = 'gale' | 'tide' | 'stone' | 'ember'
 
+/** a charged attack; a weapon without its own uses the one for its kind */
+export interface WeaponSpecial { name: string; text: string; mult: number; hits?: number; sure?: boolean; status?: [StatusId, number, number]; heal?: number }
 export interface Equip {
   slot: Slot
   req: SkillReq
@@ -53,6 +55,7 @@ export interface Equip {
   /** id of a passive in engine/combat.ts, with its strength */
   passive?: [id: string, power: number]
   passiveText?: string
+  special?: WeaponSpecial
   element?: Element
   tier?: number
   set?: string

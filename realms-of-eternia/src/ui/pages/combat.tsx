@@ -5,7 +5,7 @@ import { BOOKS, PRAYER, PRAYERS, SPELL, SPELLS } from '../../data/magic'
 import { BOSSES, FAMILIES, MONSTER, MONSTERS } from '../../data/monsters'
 import { REGION, REGIONS } from '../../data/world'
 import { DUNGEON } from '../../data/world'
-import { brace, castable, affordable, ghost, mine, odds as chances, SPECIALS, special, STANCES, STATUS, togglePrayer } from '../../engine/combat'
+import { brace, castable, affordable, ghost, mine, odds as chances, special, specialOf, STANCES, STATUS, togglePrayer } from '../../engine/combat'
 import type { Monster, Spell, StatusId } from '../../engine/types'
 import type { StatusMap } from '../../engine/state'
 import { fmt, odds, pct, secs } from '../format'
@@ -95,7 +95,7 @@ function Arena() {
   const d = f.dungeon ? DUNGEON[f.dungeon] : null
   const o = foe ? chances(g, foe) : null
   const wind = foe?.wind && m!.abilities!.find((x) => x.id === foe.wind!.ability)
-  const sp = SPECIALS[a.weapon?.kind ?? 'unarmed']
+  const sp = specialOf(a.weapon)
   const bg = f.floor ? 'dungeons/endless' : d ? `dungeons/${d.id}` : `regions/${MONSTER[t.id]?.region ?? 'hearthmere'}`
   const shaking = performance.now() - app.shake < 260
   const maxFaith = g.maxFaith()
@@ -151,8 +151,9 @@ export function PrayerBook({ small }: { small?: boolean }) {
 }
 function Spellbook({ small }: { small?: boolean }) {
   const g = app.g, s = g.s, lv = g.level('magic'), cast = castable(g)
-  const toggle = (x: Spell) => { if (x.hit) s.spell = x.id; else if (x.book === 'wards' || (x.book === 'ancient' && x.mods)) s.ward = s.ward === x.id ? undefined : x.id; else s.curse = s.curse === x.id ? undefined : x.id; g.dirty(); act({ ok: true }, 'rune') }
-  return <>{!small && <p class="dim">One attack spell, one curse and one ward can be active together. Attack spells need a staff; an elemental staff supplies its own runes.{cast && s.spell !== cast.id ? ` You are short of runes, so you are casting ${cast.name}.` : ''}</p>}
-    {BOOKS.map((b) => { const list = SPELLS.filter((x) => x.book === b.id && (!small || (x.level <= lv && g.meets(x.req)))); return list.length ? <Panel key={b.id} title={b.name} right={<small class="dim">{b.text}</small>}><div class="prayers">{list.map((x) => { const ok = lv >= x.level && g.meets(x.req); const on = s.spell === x.id || s.curse === x.id || s.ward === x.id; return <button type="button" key={x.id} class={`${on ? 'on' : ''} ${ok ? '' : 'shut'}`} onClick={() => (ok ? toggle(x) : act({ ok: false, why: lv < x.level ? `Needs Magic ${x.level}` : `Needs ${g.lacks(x.req).join(', ')}` }))}><Art k={x.icon} s={46} /><b>{x.name}</b><small>{ok ? x.desc : lv < x.level ? `Magic ${x.level}` : g.lacks(x.req).join(', ')}</small>{ok && <span class={`runes ${affordable(g, x) ? '' : 'no'}`}>{x.runes.map(([r, n]) => <span key={r} title={ITEMS[r].name}><Art k={ITEMS[r].icon} s={20} />{n}</span>)}</span>}</button> })}</div></Panel> : null })}</>
+  const toggle = (x: Spell) => { if (x.hit) s.spell = s.spell === x.id ? '' : x.id; else if (x.book === 'wards' || (x.book === 'ancient' && x.mods)) s.ward = s.ward === x.id ? undefined : x.id; else s.curse = s.curse === x.id ? undefined : x.id; g.dirty(); act({ ok: true }, 'rune') }
+  return <>{!small && <p class="dim">One attack spell, one curse and one ward can be active together. Attack spells need a staff; an elemental staff supplies its own runes.{s.spell && cast && s.spell !== cast.id ? ` You are short of runes for ${SPELL[s.spell].name}, so you are casting ${cast.name}.` : ''}</p>}
+    <label class="check"><input type="checkbox" checked={!s.spell} onChange={() => { s.spell = s.spell ? '' : cast?.id ?? 'gale_dart'; g.dirty(); act({ ok: true }, 'rune') }} /><span>Cast the strongest attack spell I can{!s.spell && cast ? <small> Now {cast.name}</small> : ''}</span></label>
+    {BOOKS.map((b) => { const list = SPELLS.filter((x) => x.book === b.id && (!small || (x.level <= lv && g.meets(x.req)))); return list.length ? <Panel key={b.id} title={b.name} right={<small class="dim">{b.text}</small>}><div class="prayers">{list.map((x) => { const ok = lv >= x.level && g.meets(x.req); const on = (s.spell || cast?.id) === x.id || s.curse === x.id || s.ward === x.id; return <button type="button" key={x.id} class={`${on ? 'on' : ''} ${ok ? '' : 'shut'}`} onClick={() => (ok ? toggle(x) : act({ ok: false, why: lv < x.level ? `Needs Magic ${x.level}` : `Needs ${g.lacks(x.req).join(', ')}` }))}><Art k={x.icon} s={46} /><b>{x.name}</b><small>{ok ? x.desc : lv < x.level ? `Magic ${x.level}` : g.lacks(x.req).join(', ')}</small>{ok && <span class={`runes ${affordable(g, x) ? '' : 'no'}`}>{x.runes.map(([r, n]) => <span key={r} title={ITEMS[r].name}><Art k={ITEMS[r].icon} s={20} />{n}</span>)}</span>}</button> })}</div></Panel> : null })}</>
 }
-void SPELL, void PRAYER, void ModList, void Need, void pct
+void PRAYER, void ModList, void Need, void pct

@@ -4,6 +4,7 @@ from . import gear as G
 from . import goods as Q
 from . import beasts as B
 from . import places as L
+from . import legends as X
 
 DIAG = (0, math.radians(45), 0)
 
@@ -85,6 +86,8 @@ def icons():
             'c': dict(rot=(0, 0, .3), tilt=.3), 'r': dict(rot=(0, 0, .5), tilt=.35), 'w': dict(rot=(0, math.radians(-40), 0)), 'k': dict(rot=(0, 0, .3), tilt=.05)}
     for k, (fn, ps) in G.uniques().items():
         I(k, fn, **pose[ps])
+    for k, fn in X.LEGENDS.values():
+        I(k, fn, bloom=.75, **pose['w' if k in X.BOWS else 'd'])
     goods(I)
     for n, (k, c) in enumerate(CAPES.items()):
         J['capes/' + k] = icon(lambda c=c, n=n: G.cape(c, '#e0b050', [(.23 * math.cos(a) * (1 if j % 2 else .45), .23 * math.sin(a) * (1 if j % 2 else .45)) for j, a in enumerate([i * math.pi / (4 + n % 3) for i in range(8 + 2 * (n % 3))])], None, n), rot=(0, 0, .3), tilt=.05)

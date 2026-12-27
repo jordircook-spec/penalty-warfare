@@ -6,6 +6,7 @@
 import { ACTIVITY, PLOTS, CROP } from '../data/activities'
 import { ITEMS } from '../data/items'
 import '../data/capes'
+import '../data/legends'
 import { ACHIEVEMENT, PET, ROOM, TALENT } from '../data/meta'
 import { MONSTER } from '../data/monsters'
 import { PRAYER, SPELL } from '../data/magic'
