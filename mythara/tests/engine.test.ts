@@ -297,3 +297,11 @@ describe('the change of name', () => {
     expect(importSave(code.replace('MYTHARA1.', 'ETERNIA1.')).save?.name).toBe('Test')
   })
 })
+describe('best gear', () => {
+  it('leaves everything alone when there is no weapon of that kind', () => {
+    const g = maxed(); g.s.bank = {}; g.s.order = []; g.s.equip = {}
+    g.give('bronze_sword', 1); g.give('bronze_helm', 1)
+    expect(g.equipBest('magic')).toBe(false); expect(g.s.equip).toEqual({})
+    expect(g.equipBest('melee')).toBe(true); expect(g.s.equip.weapon).toBe('bronze_sword'); expect(g.s.equip.head).toBe('bronze_helm')
+  })
+})

@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://jordircook-spec.github.io/mythara/"><img src="docs/readme/play-now.png" width="300" alt="Play now"></a>
 </p>
-<p align="center"><b>Free in your browser, nothing to download.</b><br>Works on iPhone, Android and computers. For an app icon on an iPhone, open it in Safari and tap Share → Add to Home Screen; on Android, open it in Chrome and tap ⋮ → Add to Home screen.</p>
+<p align="center"><b>Coming to iOS, Android and Steam. Play it free in your browser now.</b><br>The browser version runs on iPhone, Android and computers. For an app icon on an iPhone today, open it in Safari and tap Share → Add to Home Screen; on Android, open it in Chrome and tap ⋮ → Add to Home screen.</p>
 
 <p>
   <img src="docs/readme/1-skills.jpg" width="31%" alt="Mining, with every vein showing its own mastery">

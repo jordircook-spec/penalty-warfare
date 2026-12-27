@@ -29,7 +29,7 @@ export function Options() {
         {backups.length > 0 && <><h3>Earlier saves</h3><div class="list">{backups.map((b) => <div class="rowcard" key={b.slot}><span><b>{new Date(b.save.last).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</b><small>{b.save.name}, {full(Object.values(b.save.xp).reduce((x, y) => x + y, 0))} experience</small></span><Btn kind="sm" onClick={() => open(() => <Replace s={b.save} />)}>Go back to this</Btn></div>)}</div></>}
       </Panel>
       <Panel title="Start again"><p>Wipes this character and every backup on this device.</p><Btn kind="red" onClick={() => open(() => <Wipe />)}>Delete everything</Btn></Panel>
-      <p class="dim centre">Mythara: The Forgotten Kingdoms. Free, with nothing for sale. Inspired by the great idle games, made from scratch.</p>
+      <p class="dim centre">Mythara: The Forgotten Kingdoms. Free, with nothing for sale. Coming to iOS, Android and Steam. Inspired by the great idle games, made from scratch.</p>
     </>
   )
 }

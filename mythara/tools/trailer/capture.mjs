@@ -22,12 +22,12 @@ export const SCENES = {
   a: { s: 4.4, ...card('art/regions/hearthmere.webp', `${mark}<p>The sky broke four hundred years ago.<br>This morning, a piece landed in your barley.</p>`) },
   b: { s: 4, save: 'mid', at: 'skill-mining', cap: 'Train 25 skills', sub: 'Every one with its own mastery', down: tall ? 150 : 0, do: { 6: tap('.act .hit', 0), 62: tap('.act .hit', 3) } },
   c: { s: 3.6, save: 'mid', at: 'skill-smithing', cap: 'Forge what you find', sub: '599 items to gather, make and wear', down: tall ? 150 : 0, do: { 4: tap('.act .hit', 0), 24: glide(620, 2600) } },
-  d: { s: 5.6, save: 'late', at: 'combat', cap: 'Fight monsters', sub: '73 of them, and 15 bosses', fight: 'Ignarok' },
+  d: { s: 5.6, save: 'peak', at: 'combat', cap: 'Fight monsters', sub: '73 of them, and 15 bosses', fight: 'Ignarok' },
   e: { s: 3.8, save: 'late', at: 'world', cap: 'Uncover Mythara', sub: '15 regions, each with its secrets', do: { 40: glide(tall ? 420 : 300, 2200) } },
   f: { s: 3.8, save: 'late', at: 'collections', cap: 'Hunt the rare drops', sub: 'Every find goes in the log', do: { 20: glide(460, 2800) } },
   l: { s: 4.4, save: 'peak', at: 'collections-legends', cap: 'Climb to level 200', sub: 'A legendary weapon waits in every skill', down: tall ? 170 : 0, do: { 34: tall ? glide(330, 2000) : () => {}, [tall ? 96 : 60]: tap('.capes .cell:not(.dim)', tall ? 3 : 3) } },
   g: { s: 4.4, save: 'away', at: 'home', cap: 'Then put it down', sub: 'Your hero carries on without you', do: { 30: glide(340, 3000) } },
-  h: { s: 4.6, ...card('art/regions/coast.webp', `${mark}<p>Free in your browser. No download.</p>`, 1.12, 1.02) },
+  h: { s: 4.6, ...card('art/regions/coast.webp', `${mark}<div class="soon">${tall ? 'Coming to iOS<br>and Android' : 'Coming to Steam'}</div><p>Play free in your browser now</p>`, 1.12, 1.02) },
 }
 const css = `
 #app{position:absolute!important;inset:${band}px 0 0 0!important;height:auto!important;transform:translateZ(0);overflow:hidden;border-top:1px solid #6b5228}
@@ -35,8 +35,9 @@ const css = `
 #cap b{font:700 ${tall ? 34 : 33}px/1.1 Cinzel,serif;color:#f3cf86;text-shadow:0 2px 0 #000}#cap i{font:500 ${tall ? 18 : 18}px/1.3 'Alegreya Sans',sans-serif;color:#dccfb6}
 #card{position:fixed;inset:0;overflow:hidden;background:#000;display:grid;place-items:center;text-align:center}
 #card .bg{position:absolute;inset:0;background-size:cover;background-position:center}#card .bg::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 46%,#0009,#000c 75%)}
-#card .in{position:relative;padding:0 28px}#card span{display:block;font:600 ${tall ? 27 : 36}px/1 Cinzel,serif;color:#e9d3a0;letter-spacing:.04em;margin-bottom:${tall ? 26 : 22}px}
+#card .in{position:relative;padding:0 28px}#card span{display:block;font:600 ${tall ? 25 : 38}px/1 Cinzel,serif;color:#e9d3a0;letter-spacing:.02em;white-space:nowrap;margin-bottom:${tall ? 26 : 22}px}
 #card h1{margin:0 0 ${tall ? 6 : 4}px;font:700 ${tall ? 70 : 118}px/1.05 'Cinzel Decorative',Cinzel,serif;color:#f6cf7c;text-shadow:0 3px 0 #5e3d10,0 10px 34px #000}
+#card .soon{margin:${tall ? 34 : 26}px auto ${tall ? 26 : 20}px;padding:${tall ? '20px 30px' : '16px 46px'};width:max-content;border:2px solid #b98a3d;border-radius:12px;background:linear-gradient(#3b2a14e6,#1b130ae6);box-shadow:0 8px 30px #000a;font:700 ${tall ? 36 : 44}px/1.2 Cinzel,serif;color:#ffe2a0}
 #card p{margin:0;font:500 ${tall ? 22 : 27}px/1.4 'Alegreya Sans',sans-serif;color:#f4ead6;text-shadow:0 2px 8px #000}`
 
 const [name, sc] = [only, SCENES[only]]
@@ -74,6 +75,7 @@ for (let i = 0; i < n; i++) {
       const end = a.effect?.getComputedTiming().endTime ?? Infinity
       if (a.__t >= end) a.finish(); else a.currentTime = a.__t
     }
+    document.getElementById('app').scrollTop = 0 // opening a sheet moves the focus, which can nudge the frame
     const g = window.__glide, box = document.querySelector('.away .body') ?? document.getElementById('main')
     if (g && g.n > 0) { const e = Math.sin(Math.PI * Math.min(1, g.n / 40)) * .35 + .85; g.y = (g.y ?? box.scrollTop) + g.px * e; box.scrollTop = g.y; g.n-- }
     if (card) { const e = k * k * (3 - 2 * k), bg = document.querySelector('#card .bg'), t = document.querySelector('#card .in'); bg.style.transform = `scale(${card.from + (card.to - card.from) * k})`; t.style.opacity = Math.min(1, k * 5); t.style.transform = `translateY(${(1 - Math.min(1, k * 4)) * 14 - e * 4}px)` }

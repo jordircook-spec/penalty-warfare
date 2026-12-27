@@ -64,8 +64,8 @@ export function ItemSheet({ id }: { id: string }) {
       {can && !can.ok && <p class="lockline"><Icon n="lock" s={15} />{can.why}</p>}
       {can?.ok && Object.keys(e!.req).length > 0 && <p class="dim">Needs {Object.entries(e!.req).map(([k, v]) => `${SKILL[k as SkillId].name} ${v}`).join(', ')}</p>}
       {e && <EquipStats id={id} />}
-      {e?.passiveText && <p class="passive">{e.passiveText}</p>}
-      <ModList mods={e?.mods} />
+      {e?.passiveText ? <p class="passive">{e.passiveText}</p> : <ModList mods={e?.mods} />}
+      {e?.special && <p class="passive"><b>{e.special.name}</b>, its own special attack: {e.special.text}</p>}
       {set && <div class="setbox"><b>{set.name} set</b> {set.parts.filter((p) => Object.values(g.s.equip).includes(p)).length}/{set.parts.length} worn<br />{set.text}</div>}
       {d.tool && <p class="passive">{SKILL[d.tool.skill].name} is {d.tool.speed}% faster while you own this. Needs {SKILL[d.tool.skill].name} {d.tool.level}.</p>}
       {d.heal && <p class="passive">Heals {fmt(g.healOf(id))}</p>}

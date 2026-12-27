@@ -27,6 +27,11 @@ export function hero(name: string, level: number, seed: number, style: Style = '
   for (const q of QUESTS) if (g.meets(q.req) && q.minutes && rnd() < 0.7 && q.line !== 'hidden') { s.questsDone[q.id] = s.clock * rnd() }
   g.dirty(); g.checkUnlocks()
   for (let i = 0; i < 10; i++) g.buyUpgrade('bank')
+  // dressed for the level before the bank fills with everything else
+  const wear = Object.keys(ITEMS).filter((i) => { const e = ITEMS[i].equip; return e && e.slot !== 'cape' && !['mythic', 'divine'].includes(ITEMS[i].rarity) && Object.keys(e.req).length && (e.slot === 'weapon' ? e.style === style : !e.for || e.for === style) && g.canEquip(i).ok })
+  for (const slot of ['weapon', 'shield', 'head', 'body', 'legs', 'gloves', 'boots', 'ammo', 'amulet', 'ring'])
+    for (const id of wear.filter((i) => ITEMS[i].equip!.slot === slot).sort((a, b) => (ITEMS[b].tier ?? 0) - (ITEMS[a].tier ?? 0)).slice(0, 2)) g.give(id, slot === 'ammo' ? 40_000 : 1)
+  g.equipBest(style)
   s.gold = Math.floor(level ** 3 * 9 + 400)
   for (const u of ['bank', 'bank', 'bank', 'bank', 'autoeat', 'queue', 'foodbag']) if (level > 15) s.upgrades[u] = (s.upgrades[u] ?? 0) + 1
   for (const a of ACTIVITIES) if (g.level(a.skill) >= a.level && g.meets(a.req)) {
@@ -56,7 +61,7 @@ if (process.argv[1]?.endsWith('saves.ts')) {
   const put = (n: string, s: Save) => writeFileSync(`${out}/${n}.txt`, pack(s))
   put('early', hero('Wren', 14, 77))
   put('mid', hero('Wren', 48, 1234))
-  put('late', hero('Wren', 82, 991, 'magic'))
+  put('late', hero('Wren', 82, 991, 'ranged'))
   // past 99 in everything, with a few skills at the summit
   const p = hero('Wren', 99, 2027), pg = new Game(p)
   for (const k of SKILL_IDS) p.xp[k as SkillId] = Math.max(p.xp[k as SkillId], xpFor(99))

@@ -34,13 +34,14 @@ Release 1. Counts come from `npm run validate`.
 
 ## How it is checked
 
-- `npm test`: 24 tests of the rules. They run every activity, clear every dungeon and finish every quest in order.
+- `npm test`: 31 tests of the rules. They run every activity, clear every dungeon and finish every quest in order.
 - `npm run test:buttons`: presses the buttons on all 55 pages and fails if one does nothing, breaks, or a page scrolls sideways. Long lists of the same thing are sampled.
 - `npm run test:devices`: 13 checks of one account on two devices.
 - `npm run validate`: every reference, every item obtainable and useful, every picture present.
 
 ## Not built yet
 
+- **The iOS, Android and Steam apps.** Mythara is coming to all three, but today it runs in the browser. The game is one folder of files with no server, so the phone apps can wrap it with Capacitor and the Steam one with a small desktop shell. Each needs a developer account with its store, icons and store pictures, saves kept in the device's own storage, and testing on real devices.
 - The other 17 skills: Rune Extraction, Treasure Hunting, Monster Tracking, Tailoring, Leatherworking, Jewellery, Enchanting, Alchemy, Brewing, Engineering, Summoning, Tactics, Sailing, Dungeoneering, Necromancy, Divination, Beastmastery. They are not shown in the game. Some of their work lives in other skills for now: tailoring and jewellery in Crafting, treasure maps in Cartography.
 - The rest of the monsters, bosses, quests and spells in the table.
 - Accounts, a server, guilds, trading, a market and leaderboards. The engine runs outside a browser and is ready for a server to use, but none of that exists.
@@ -49,7 +50,8 @@ Release 1. Counts come from `npm run validate`.
 
 ## Next
 
-1. Treasure Hunting, Enchanting and Alchemy as skills of their own, with their activities.
-2. Forty more monsters and the last five bosses, so each region has a full ladder.
-3. The next twenty quests, continuing the main story past the Rift.
-4. Then accounts and a server, which trading and leaderboards need first.
+1. The iOS and Android apps, then the Steam build.
+2. Treasure Hunting, Enchanting and Alchemy as skills of their own, with their activities.
+3. Forty more monsters and the last five bosses, so each region has a full ladder.
+4. The next twenty quests, continuing the main story past the Rift.
+5. Then accounts and a server, which trading and leaderboards need first.

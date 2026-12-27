@@ -5,10 +5,10 @@ set -euo pipefail
 shape=${1:-vertical}; work=${WORK:-$(mktemp -d)}; here=tools/trailer; name=mythara-trailer-$([ "$shape" = vertical ] && echo phone || echo pc)
 mkdir -p "$work" promo
 [ -d "$work/saves" ] || npx tsx tools/saves.ts "$work/saves"
-npx vite preview --port 4371 --strictPort >/dev/null 2>&1 & server=$!
+npx vite preview --port 4371 --strictPort --bypass-lock >/dev/null 2>&1 & server=$!
 trap 'kill $server' EXIT
-sleep 1.5
 export URL_=http://localhost:4371/
+for _ in $(seq 60); do curl -sf -o /dev/null "$URL_" && break; sleep .5; done
 scenes=(a b c d e f l g h)
 printf '%s\n' "${scenes[@]}" | xargs -P 4 -I{} node $here/capture.mjs "$shape" "$work" {}
 # cross-fade each scene into the next

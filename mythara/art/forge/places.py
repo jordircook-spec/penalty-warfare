@@ -880,6 +880,10 @@ def hall(wall, floor, light, prop, fog, arch='round', torch=True, trim=None, wid
         obj([(-8, -8, ceil + 1), (8, -8, ceil + 1), (8, 40, ceil + 1), (-8, 40, ceil + 1)], [(0, 1, 2, 3)], W)
         T = mat(*(trim or (wall, 0, .8)), wear='#fff0c0')
 
+        def glow(*a):
+            # lights the stone without showing up as a white ball in a wet floor
+            point(*a).visible_glossy = False
+
         def bay():
             for s in (-1, 1):
                 box((.7, .9, ceil * .62), W, .06, loc=(s * width, 0, ceil * .31))
@@ -901,26 +905,27 @@ def hall(wall, floor, light, prop, fog, arch='round', torch=True, trim=None, wid
             for q in range(depth):
                 for s in (-1, 1):
                     clone(tr, (s * (width - .42), 1.5 + q * 3.4, 2.1), 0, 1.1)
-                    point((s * (width - .7), .9 + q * 3.4, 2.7), 60, light, .15)
+                    glow((s * (width - .7), .9 + q * 3.4, 2.7), 60, light, .15)
         if water_:
             water(water_, (-10, 40), (-8, 8), .12, .04, 1.4, water_)
-        else:
-            egg = proto(lambda: (ball(.34, mat('#e8ffd0', 0, .4, sss=.5, emit=light, emit_s=2.2), 16, 12, loc=(0, 0, 0)), tube([(0, 0, .3), (.05, 0, 2.6)], .015, mat('#d8e0d8', 0, .6), 5)))
+        elif not torch:
+            # only the spiders' hall is lit by what hangs in it
+            egg = proto(lambda: (ball(.19, mat('#7a9a50', 0, .35, sss=.6, emit=light, emit_s=.55), 20, 16, loc=(0, 0, 0)), tube([(0, 0, .17), (.05, 0, 2.6)], .015, mat('#d8e0d8', 0, .6), 5)))
             for q in range(depth):
                 for s in (-1, 1):
-                    clone(egg, (s * (width - .7), 1.2 + q * 3.4, 2.5 + .3 * ((q + (s > 0)) % 2)), 0, 1.1)
-                    point((s * (width - 1.1), .9 + q * 3.4, 2.5), 60, light, .3)
+                    clone(egg, (s * (width - .9), 1.2 + q * 3.4, 2.3 + .7 * ((q + (s > 0)) % 2)), 0, 1.0 + .35 * (q % 2))
+                    glow((s * (width - 1.1), .9 + q * 3.4, 2.5), 60, light, .3)
         # the far end: a lit alcove, so the thing worth reaching stands against light instead of darkness
         end = 1.5 + depth * 3.4 + 1.6
         obj([(-8, end, -1), (8, end, -1), (8, end, 9), (-8, end, 9)], [(0, 1, 2, 3)], W)
         niche = [(1.75 * math.cos(a), 2.3 + 1.75 * math.sin(a)) for a in np.linspace(0, math.pi, 30)] + [(-1.75, 0), (1.75, 0)]
-        plate(niche, .1, mat('#fff', 0, .9, emit=light, emit_s=1.5), .01, 1, loc=(0, end - .06, .05))
+        plate(niche, .1, mat('#fff', 0, .9, emit=light, emit_s=.55), .01, 1, loc=(0, end - .06, .05))
         tube([(x, end - .15, z + .05) for x, z in niche[-1:] + niche[:-1]], .2, T, 8, smooth=20)
-        point((0, end - 1.2, 3.4), 320, light, .5)
-        point((0, end - 5.4, 3.2), 200, '#fff0d8', .8)
+        glow((0, end - 1.2, 3.4), 190, light, .5)
+        glow((0, end - 5.4, 3.2), 200, '#fff0d8', .8)
         prop(1.5 + depth * 3.4 - 1.2)
         cam((0, -4.2, 1.9), (0, 12, 2.1), 27)
-        return None, dict(exposure=1.25, bloom=.8)
+        return None, dict(exposure=1.35, bloom=.4)
     return build
 
 
@@ -1148,7 +1153,7 @@ def scenes():
     for k, f in regions().items():
         J['regions/' + k] = scene(f)
     for k, f in halls().items():
-        J['dungeons/' + k] = scene(f, (1120, 630), 36)
+        J['dungeons/' + k] = scene(f, (1024, 576), 22)
     for k, f in rooms().items():
         J['rooms/' + k] = room_job(f)
     return J

@@ -20,6 +20,8 @@ import { fmt, setShort } from './format'
 
 export interface Toast { id: number; tone: 'good' | 'bad' | 'plain' | 'gold'; text: string; icon?: string; sub?: string; rarity?: Rarity; big?: boolean; n?: number; key?: string }
 export interface Floater { id: number; on: 'foe' | 'me'; n: number; kind: string; x: number }
+/** numbers take turns across four lanes, so two blows landing together can both be read */
+const LANES = [24, 66, 42, 82]
 export interface Feed { id: number; icon: string; text: string; tone?: string; at: number }
 
 export const app = {
@@ -149,7 +151,7 @@ function hear(e: GameEvent) {
     case 'hit': {
       if (app.page !== 'combat') break
       play(e.kind === 'miss' ? 'miss' : e.kind === 'block' ? 'block' : e.kind === 'heal' ? 'eat' : e.kind === 'special' ? 'special' : e.kind === 'crit' ? 'crit' : e.kind === 'dot' ? '' : e.on === 'foe' ? 'hit' : 'hurt', 70)
-      const f = { id: uid++, on: e.on, n: e.n, kind: e.kind, x: 20 + Math.random() * 60 }
+      const f = { id: uid++, on: e.on, n: e.n, kind: e.kind, x: LANES[uid % 4] + Math.random() * 6 - 3 }
       app.floaters = [...app.floaters.slice(-9), f]
       setTimeout(() => { app.floaters = app.floaters.filter((x) => x !== f) }, 1000)
       if (e.kind === 'ability' || e.kind === 'special' || e.kind === 'crit') app.shake = performance.now()

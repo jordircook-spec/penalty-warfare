@@ -411,7 +411,10 @@ export class Game {
     return missing.length ? no(`Could not wear: ${missing.join(', ')}`) : yes
   }
   /** wears the strongest things in the bank for a style */
-  equipBest(style: Style) {
+  /** false when no weapon of that kind is owned, in which case nothing changes */
+  equipBest(style: Style): boolean {
+    const owns = (i?: string) => !!i && ITEMS[i].equip?.style === style
+    if (!owns(this.s.equip.weapon) && !Object.keys(this.s.bank).some((i) => owns(i) && this.canEquip(i).ok)) return false
     const score = (id: string) => {
       const e = ITEMS[id].equip!
       const d = (e.def ?? [0, 0, 0]).reduce((a, b) => a + b, 0)
@@ -426,6 +429,7 @@ export class Game {
       const pick = all.sort((a, b) => score(b) - score(a))[0]
       if (pick && (!cur || score(pick) > score(cur))) this.equip(pick)
     }
+    return true
   }
   weapon() { return this.s.equip.weapon ? ITEMS[this.s.equip.weapon].equip! : undefined }
   style(): Style { return this.weapon()?.style ?? 'melee' }

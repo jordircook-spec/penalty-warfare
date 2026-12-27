@@ -4,7 +4,7 @@ import { NPC, REGION, REGIONS, SHOP, SHOPS, UPGRADES } from '../../data/world'
 import { fmt } from '../format'
 import { Art, artUrl, Btn, Cell, Gold, Head, Icon, Lock, Panel, rar, Sheet, Tabs } from '../kit'
 import { EquipStats, ItemSheet } from '../item'
-import { act, app, close, go, open, useGame } from '../store'
+import { act, app, close, go, open, toast, useGame } from '../store'
 
 const regionOf = (shop: string) => REGIONS.find((r) => r.shops.includes(shop))
 let last = 'general'
@@ -42,7 +42,7 @@ function BuySheet({ shop, item, price, cur, left, lock }: { shop: string; item: 
   const g = useGame(), d = ITEMS[item], [n, setN] = useState(1)
   const have = cur === 'gold' ? g.s.gold : g.count(cur), most = Math.min(Math.floor(have / price), left ?? 1e6, 1e6)
   const stack = !(d.equip && d.type !== 'ammo') && d.type !== 'tool'
-  return <Sheet title={<><span class={`rn ${rar(d.rarity)}`}>{d.name}</span><small>{SHOP[shop].name}</small></>} icon={d.icon} foot={<><Btn kind="gold" off={!!lock || most < n || left === 0} onClick={() => { if (act(g.buy(shop, item, n), 'coins') && !stack) close() }}>Buy {fmt(n)} for <Price n={price * n} cur={cur} /></Btn><Btn onClick={() => open(() => <ItemSheet id={item} />)}>More about it</Btn></>}>
+  return <Sheet title={<><span class={`rn ${rar(d.rarity)}`}>{d.name}</span><small>{SHOP[shop].name}</small></>} icon={d.icon} foot={<><Btn kind="gold" off={!!lock || most < n || left === 0} onClick={() => { if (!act(g.buy(shop, item, n), 'coins')) return; toast({ tone: 'plain', icon: d.icon, text: `Bought ${fmt(n)} × ${d.name}. You have ${g.count(item).toLocaleString('en-GB')}`, key: 'bought' }); if (!stack) close() }}>Buy {fmt(n)} for <Price n={price * n} cur={cur} /></Btn><Btn onClick={() => open(() => <ItemSheet id={item} />)}>More about it</Btn></>}>
     <p class="lore">{d.desc}</p>{lock && <Lock>Needs {lock}</Lock>}
     {d.equip && <EquipStats id={item} />}{d.equip?.passiveText && <p class="passive">{d.equip.passiveText}</p>}{d.heal && <p class="passive">Heals {d.heal}</p>}{d.buff && <p class="passive">{d.buff.text} for {d.buff.minutes} minutes</p>}{d.tool && <p class="passive">{d.tool.speed}% faster work. Needs level {d.tool.level}.</p>}
     <div class="facts"><span>You have <b>{fmt(g.count(item))}</b></span><span>You can afford <b>{fmt(Math.max(0, most))}</b></span></div>
