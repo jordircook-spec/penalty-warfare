@@ -10,7 +10,7 @@ import { Game, HOUR } from '../src/engine/game'
 import { exportSave, importSave, pack, repair, Saver, unpack, type SaveStore } from '../src/engine/save'
 import { newSave } from '../src/engine/state'
 import { credit } from '../src/engine/time'
-import { levelFor, xpFor } from '../src/engine/xp'
+import { levelFor, masteryFor, masteryLevelFor, xpFor } from '../src/engine/xp'
 
 const fresh = (seed = 7) => new Game(newSave('Test', Date.UTC(2026, 0, 5), seed))
 /** a character who can do anything */
@@ -36,6 +36,7 @@ describe('databases', () => {
 })
 describe('experience', () => {
   it('rises steadily and round-trips', () => { for (let l = 2; l <= 120; l++) { expect(xpFor(l)).toBeGreaterThan(xpFor(l - 1)); expect(levelFor(xpFor(l), 120)).toBe(l); expect(levelFor(xpFor(l) - 1, 120)).toBe(l - 1) } })
+  it('gives mastery a steadier climb to the same place', () => { for (let l = 2; l <= 99; l++) { expect(masteryLevelFor(masteryFor(l))).toBe(l); expect(masteryFor(l)).toBeGreaterThanOrEqual(xpFor(l)) } expect(masteryFor(99) / xpFor(99)).toBeCloseTo(1, 1) })
   it('caps at 99 for requirements', () => expect(levelFor(1e12)).toBe(99))
 })
 describe('skilling', () => {
@@ -73,7 +74,7 @@ describe('skilling', () => {
   })
   it('can run every activity in the game', () => {
     const g = maxed()
-    for (const a of ACTIVITIES) g.s.mastery[a.id] = xpFor(99)
+    for (const a of ACTIVITIES) g.s.mastery[a.id] = masteryFor(99)
     const failed: string[] = []
     for (const a of ACTIVITIES) {
       for (const [i, n] of a.inputs ?? []) g.putBack(i, n * 60)

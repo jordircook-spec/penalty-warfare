@@ -10,7 +10,7 @@ import { Game } from '../src/engine/game'
 import { pack } from '../src/engine/save'
 import { newSave, type Save } from '../src/engine/state'
 import type { SkillId, Style } from '../src/engine/types'
-import { xpFor } from '../src/engine/xp'
+import { masteryFor, xpFor } from '../src/engine/xp'
 
 const NOW = Date.now()
 /** a character of roughly this level in everything, with what they would own by then */
@@ -30,7 +30,7 @@ export function hero(name: string, level: number, seed: number, style: Style = '
   s.gold = Math.floor(level ** 3 * 9 + 400)
   for (const u of ['bank', 'bank', 'bank', 'bank', 'autoeat', 'queue', 'foodbag']) if (level > 15) s.upgrades[u] = (s.upgrades[u] ?? 0) + 1
   for (const a of ACTIVITIES) if (g.level(a.skill) >= a.level && g.meets(a.req)) {
-    s.mastery[a.id] = Math.floor(xpFor(Math.max(1, Math.min(99, Math.round((level - a.level * 0.5) * (0.3 + rnd() * 0.8))))))
+    s.mastery[a.id] = Math.floor(masteryFor(Math.max(1, Math.min(99, Math.round((level - a.level * 0.5) * (0.3 + rnd() * 0.8))))))
     s.pool[a.skill] = Math.floor(g.poolMax(a.skill) * (0.1 + (level / 100) * rnd()))
     for (const [id, n] of a.outputs ?? []) if (rnd() < 0.8) g.give(id, Math.ceil(n * (4 + rnd() * rnd() * 600)))
     for (const d of a.drops ?? []) if (rnd() < 0.3 && (ITEMS[d.item].rarity !== 'legendary' || rnd() < 0.2)) g.give(d.item, d.max)

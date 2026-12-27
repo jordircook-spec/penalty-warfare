@@ -6,7 +6,7 @@ import { SKILL, SKILL_IDS } from '../../data/skills'
 import { NPC } from '../../data/world'
 import { taskName } from '../../engine/game'
 import type { SkillId } from '../../engine/types'
-import { progress } from '../../engine/xp'
+import { masteryProgress, progress } from '../../engine/xp'
 import { dur, fmt } from '../format'
 import { Art, Bar, Btn, Cell, Head, Icon, Panel } from '../kit'
 import { app, go, open, since } from '../store'
@@ -18,7 +18,7 @@ import { MonsterSheet } from './combat'
 function nearly() {
   const g = app.g, out: { icon: string; text: string; sub: string; pct: number; go: () => void }[] = []
   for (const k of SKILL_IDS) { const p = progress(g.s.xp[k]); if (g.s.xp[k] > 0 && p.level < 99 && p.pct > 55) { const nx = ACTIVITIES.find((a) => a.skill === k && a.level === p.level + 1); out.push({ icon: `skills/${k}`, text: `${SKILL[k].name} ${p.level + 1}`, sub: nx ? `Opens ${nx.name}` : `${fmt(p.need - p.into)} XP to go`, pct: p.pct + (nx ? 12 : 0), go: () => go('skill', k) }) } }
-  for (const id in g.s.mastery) { const p = progress(g.s.mastery[id], 99); if (p.level < 99 && p.pct > 80 && ACTIVITY[id]) out.push({ icon: ACTIVITY[id].icon, text: `${ACTIVITY[id].name} mastery ${p.level + 1}`, sub: 'Nearly there', pct: p.pct - 12, go: () => open(() => <ActivitySheet a={ACTIVITY[id]} />) }) }
+  for (const id in g.s.mastery) { const p = masteryProgress(g.s.mastery[id]); if (p.level < 99 && p.pct > 80 && ACTIVITY[id]) out.push({ icon: ACTIVITY[id].icon, text: `${ACTIVITY[id].name} mastery ${p.level + 1}`, sub: 'Nearly there', pct: p.pct - 12, go: () => open(() => <ActivitySheet a={ACTIVITY[id]} />) }) }
   return out.sort((a, b) => b.pct - a.pct).slice(0, 4)
 }
 export function Home() {

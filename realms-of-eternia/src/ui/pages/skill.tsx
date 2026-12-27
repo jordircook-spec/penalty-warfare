@@ -8,7 +8,7 @@ import { BOSSES, MONSTER } from '../../data/monsters'
 import { SKILL } from '../../data/skills'
 import { REGION } from '../../data/world'
 import type { Activity, Crop, SkillId } from '../../engine/types'
-import { progress, xpFor } from '../../engine/xp'
+import { masteryProgress, progress, xpFor } from '../../engine/xp'
 import { dur, fmt, full, odds, pct, secs } from '../format'
 import { Art, Bar, Btn, Cell, Empty, Head, Icon, ModList, Need, Panel, rar, Sheet, Tabs } from '../kit'
 import { act, app, bump, close, go, open, since, useGame } from '../store'
@@ -29,7 +29,7 @@ function Card({ a, i }: { a: Activity; i?: number }) {
   const t = s.task, on = t?.kind === 'skill' && t.id === a.id
   const can = g.canDo(a)
   const lv = g.level(a.skill)
-  const m = g.masteryLevel(a.id), mp = progress(s.mastery[a.id] ?? 0, 99)
+  const m = g.masteryLevel(a.id), mp = masteryProgress(s.mastery[a.id] ?? 0)
   const has = SKILL[a.skill].mastery
   if (lv < a.level) return <div class="act locked"><Art k={a.icon} s={72} /><b class="name">{a.name}</b><p class="lockline"><Icon n="lock" s={15} />Level {a.level}</p></div>
   const r = g.rate(a)
@@ -54,7 +54,7 @@ function Card({ a, i }: { a: Activity; i?: number }) {
 }
 export function ActivitySheet({ a }: { a: Activity }) {
   const g = useGame()
-  const def = SKILL[a.skill], r = g.rate(a), can = g.canDo(a), n = g.canMake(a), m = g.masteryLevel(a.id), p = progress(g.s.mastery[a.id] ?? 0, 99)
+  const def = SKILL[a.skill], r = g.rate(a), can = g.canDo(a), n = g.canMake(a), m = g.masteryLevel(a.id), p = masteryProgress(g.s.mastery[a.id] ?? 0)
   const [goal, setGoal] = useState(quick[a.id] ?? 0)
   const set = (x: number) => { quick[a.id] = x; setGoal(x) }
   const on = g.s.task?.kind === 'skill' && g.s.task.id === a.id

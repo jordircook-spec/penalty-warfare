@@ -13,7 +13,7 @@ import { QUEST, QUESTS } from '../data/quests'
 import { Rng, hash } from './rng'
 import type { Activity, Drop, Mods, Objective, Quest, Requirement, SkillId, Slot, Style } from './types'
 import { newSave, type Save, type Task, type DailyTask } from './state'
-import { levelFor, MAX_LEVEL } from './xp'
+import { levelFor, masteryFor, masteryLevelFor, MAX_LEVEL } from './xp'
 import * as combat from './combat'
 import { dailyTasks, weeklyTasks } from './dailies'
 
@@ -91,7 +91,7 @@ export class Game {
     const l = (k: SkillId) => this.level(k)
     return Math.floor((l('defence') + l('hitpoints') + l('prayer') / 2) / 4 + Math.max(0.325 * (l('attack') + l('strength')), 0.4875 * l('ranged'), 0.4875 * l('magic')))
   }
-  masteryLevel(activity: string) { return levelFor(this.s.mastery[activity] ?? 0) }
+  masteryLevel(activity: string) { return masteryLevelFor(this.s.mastery[activity] ?? 0) }
   /** the pool is full at 60,000 experience for each activity in the skill */
   poolMax(skill: SkillId) { return Math.max(1, (SKILL_COUNT[skill] ?? 1)) * 60000 }
   poolPct(skill: SkillId) { return Math.min(100, ((this.s.pool[skill] ?? 0) / this.poolMax(skill)) * 100) }
@@ -135,7 +135,7 @@ export class Game {
     }
   }
   /** pay from the pool to raise one activity by a level */
-  poolCost(id: string) { const lv = this.masteryLevel(id); return lv >= 99 ? 0 : Math.ceil(levelXp(lv + 1) - (this.s.mastery[id] ?? 0)) }
+  poolCost(id: string) { const lv = this.masteryLevel(id); return lv >= 99 ? 0 : Math.ceil(masteryFor(lv + 1) - (this.s.mastery[id] ?? 0)) }
   spendPool(id: string): Ok {
     const a = ACTIVITY[id]
     const cost = this.poolCost(id)
@@ -1209,7 +1209,7 @@ const SKILL_COUNT: Partial<Record<SkillId, number>> = {}
 for (const a of Object.values(ACTIVITY)) SKILL_COUNT[a.skill] = (SKILL_COUNT[a.skill] ?? 0) + 1
 const SKILL_PET: Partial<Record<SkillId, string>> = {}
 for (const p of PETS) if (p.from.skill) SKILL_PET[p.from.skill] = p.id
-import { xpFor as levelXp } from './xp'
+
 
 export function describe(r: Requirement): string {
   const out: string[] = []
