@@ -38,6 +38,7 @@ Release 1. Counts come from `npm run validate`.
 - **No signal needed.** After the first visit the browser version is kept on the device and opens without a connection. A new version is picked up the next time there is one.
 - **Saves.** Automatic, versioned, checksummed, three rolling backups, repair of damaged saves, export and import. On claude.ai the save also follows the player's account, and two devices never overwrite each other without asking.
 - **Sound.** Synthesised effects, and quiet music composed as it plays in six moods, each with its own volume. Animation can be switched off.
+- **Trailers.** Two 90 second films in `promo/`, one upright for iPhone and Android and one wide for PC, made from the game's own places, creatures and play with a score written for them. `tools/trailer/make.sh` makes both again from nothing. `tools/publish-pages.sh` puts them on a page beside the game.
 
 ## How it is checked
 
