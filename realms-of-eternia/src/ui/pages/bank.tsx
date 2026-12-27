@@ -10,7 +10,7 @@ import { act, app, bump, close, go, open, toast, useGame } from '../store'
 import { Portrait } from './character'
 
 const FILTERS: [string, string, (d: ItemDef) => boolean][] = [
-  ['all', 'All', () => true], ['new', 'Gear', (d) => !!d.equip && d.type !== 'ammo'], ['food', 'Food', (d) => d.type === 'food'], ['potion', 'Potions', (d) => d.type === 'potion'], ['mats', 'Materials', (d) => ['resource', 'bar', 'gem'].includes(d.type)], ['farm', 'Seeds and herbs', (d) => ['seed', 'herb'].includes(d.type)], ['magic', 'Runes and arrows', (d) => ['rune', 'ammo', 'tome'].includes(d.type)], ['tool', 'Tools', (d) => d.type === 'tool'], ['rest', 'Treasure', (d) => ['treasure', 'relic', 'token', 'bones'].includes(d.type)],
+  ['all', 'All', () => true], ['new', 'Gear', (d) => !!d.equip && d.type !== 'ammo'], ['food', 'Food', (d) => d.type === 'food'], ['potion', 'Potions', (d) => d.type === 'potion'], ['mats', 'Materials', (d) => ['resource', 'bar', 'gem', 'bones'].includes(d.type)], ['farm', 'Seeds and herbs', (d) => ['seed', 'herb'].includes(d.type)], ['magic', 'Runes and arrows', (d) => ['rune', 'ammo', 'tome'].includes(d.type)], ['tool', 'Tools', (d) => d.type === 'tool'], ['rest', 'Treasure', (d) => ['treasure', 'relic', 'token'].includes(d.type)],
 ]
 let kept = { f: 'all', q: '' }
 export function Bank() {

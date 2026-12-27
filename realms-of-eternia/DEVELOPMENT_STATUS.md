@@ -34,7 +34,7 @@ Release 1. Counts come from `npm run validate`.
 
 ## How it is checked
 
-- `npm test`: 23 tests of the rules. They run every activity, clear every dungeon and finish every quest in order.
+- `npm test`: 24 tests of the rules. They run every activity, clear every dungeon and finish every quest in order.
 - `npm run test:buttons`: presses the buttons on all 55 pages and fails if one does nothing, breaks, or a page scrolls sideways. Long lists of the same thing are sampled.
 - `npm run test:devices`: 13 checks of one account on two devices.
 - `npm run validate`: every reference, every item obtainable and useful, every picture present.
