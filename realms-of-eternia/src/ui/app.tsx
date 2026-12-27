@@ -25,7 +25,7 @@ import { Pets } from './pages/pets'
 import { Character } from './pages/character'
 import { Season } from './pages/season'
 import { Options } from './pages/options'
-import { AwayReport, Begin, Opened } from './pages/moments'
+import { AwayReport, Begin, Clash, Opened } from './pages/moments'
 
 export const NAV: { id: string; name: string; icon: string; page: () => VNode }[] = [
   { id: 'home', name: 'Home', icon: 'items/last_lantern', page: () => <Home /> },
@@ -127,7 +127,8 @@ function Toasts() {
 export function App() {
   const g = useGame()
   const [, set] = useState(0)
-  if (app.otherTab) return <div class="block"><Art k="items/meridian_shard" s={96} /><h1>Playing somewhere else</h1><p>Eternia is open in another tab. Two at once would overwrite each other, so this one has stepped aside.</p><Btn kind="gold" onClick={() => location.reload()}>Play here instead</Btn></div>
+  if (app.otherTab) return <div class="block"><Art k="items/meridian_shard" s={96} /><h1>Playing somewhere else</h1><p>{app.otherTab === 'device' ? 'Another device has been playing this save. Two at once would overwrite each other, so this one has stepped aside.' : 'Eternia is open in another tab. Two at once would overwrite each other, so this one has stepped aside.'}</p><Btn kind="gold" onClick={() => location.reload()}>Play here instead</Btn></div>
+  if (app.clash) return <Clash />
   if (app.fresh) return <><Begin done={() => set((x) => x + 1)} /><Toasts /></>
   const page = EXTRA[app.page] ?? (NAV.find((n) => n.id === app.page) ?? NAV[0]).page
   const inTab = BOTTOM.includes(app.page) || (app.page === 'skill' && !['prayer', 'slayer'].includes(app.arg))

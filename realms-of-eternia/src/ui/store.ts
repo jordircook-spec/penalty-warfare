@@ -39,7 +39,10 @@ export const app = {
   cloud: 'none' as 'none' | 'checking' | 'on' | 'error',
   cloudAt: 0,
   waiting: false,
-  otherTab: false,
+  /** true when another tab has taken over, 'device' when another device has */
+  otherTab: false as boolean | 'device',
+  /** two saves that have both been played: the player picks */
+  clash: null as { here: Save; there: Save } | null,
 }
 let uid = 1
 const subs = new Set<() => void>()
@@ -83,9 +86,11 @@ function fade(x: Toast) {
   fading.set(x.id, setTimeout(() => { fading.delete(x.id); app.toasts = app.toasts.filter((y) => y !== x); bump() }, x.big ? 5200 : 3200))
 }
 const note = (icon: string, text: string, tone?: string) => { app.feed = [{ id: uid++, icon, text, tone, at: Date.now() }, ...app.feed].slice(0, 24) }
+/** something was chosen since the account copy was last written */
+let acted = false
 /** runs a game action, and says why when it is refused */
 export function act(r: Ok, sound = 'tap'): boolean {
-  if (r.ok) play(sound)
+  if (r.ok) { play(sound); acted = true }
   else { play('bad'); toast({ tone: 'bad', text: r.why, key: r.why }) }
   bump()
   return r.ok
@@ -163,9 +168,11 @@ function use(save: Save) {
 }
 export function applySettings() { const s = app.g.s.settings; setShort(s.numbers === 'short'); setVolume(s.sound); wake(); document.documentElement.classList.toggle('still', !s.motion); document.documentElement.classList.toggle('large', s.big); bump() }
 
-async function catchUp() {
+async function catchUp(look = true) {
   if (app.waiting) return
   app.waiting = true
+  if (look) await meanwhile()
+  if (app.otherTab) { app.waiting = false; bump(); return }
   const t = await serverTime()
   if (t !== undefined) { srv0 = t; p0 = performance.now() }
   const s = app.g.s, now = Date.now()
@@ -190,6 +197,7 @@ function tick() {
   if (document.hidden) { if (now - savedAt > 60_000) saveNow(); return }
   if (app.tickAt - drawnAt > 230) { drawnAt = app.tickAt; bump() }
   if (now - savedAt > 15_000) saveNow()
+  if (acted && now - app.cloudAt > 15_000 && now - cloudTried > 15_000) void cloudSave(true)
 }
 export function saveNow() {
   if (!app.g || app.otherTab || app.fresh) return
@@ -203,39 +211,115 @@ export function saveNow() {
 export const since = () => (app.waiting ? 0 : Math.min(400, performance.now() - app.tickAt))
 
 // ---------------------------------------------------------------- saves that follow the player, where the host offers them
-interface Doc { get(): Promise<{ exists: boolean; data(): Record<string, unknown>; metadata?: { fromCache?: boolean } }>; set(x: Record<string, unknown>): Promise<unknown> }
-let doc: Doc | null = null
-let cloudBusy = false
-type Claude = { use?: (n: string) => Promise<unknown> }
-async function cloudOpen(): Promise<Save | null> {
-  const c = (window as unknown as { claude?: Claude }).claude
+interface Snap { exists: boolean; data(): Record<string, unknown>; metadata?: { fromCache?: boolean } }
+interface Doc { get(): Promise<Snap>; set(x: Record<string, unknown>): Promise<unknown> }
+type Claude = { use?: (n: string) => Promise<unknown>; hot?: { data?: { page?: string; arg?: string }; snapshot(f: () => unknown): void } }
+const host = () => (window as unknown as { claude?: Claude }).claude
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
+/** this visit's name on the account copy, so that another device writing there is noticed */
+const me = Math.random().toString(36).slice(2)
+let doc: Doc | null = null, lastBy: unknown, cloudBusy = false, cloudTried = 0
+
+/** finds the account copy. Until this has finished without trouble nothing is written there. */
+async function cloudOpen(): Promise<{ doc: Doc; by: unknown; save: Save | null } | null> {
+  const c = host()
   if (!c?.use) return null
   app.cloud = 'checking'
   try {
-    const [db, user] = (await Promise.race([Promise.all([c.use('db'), c.use('user')]), new Promise((r) => setTimeout(() => r([null, null]), 8000))])) as [{ doc(p: string): Doc } | null, { id(): Promise<string | null> } | null]
+    const got = await Promise.race([Promise.all([c.use('db'), c.use('user')]), wait(90_000)])
+    const [db, user] = (got ?? [null, null]) as [{ doc(p: string): Doc } | null, { id(): Promise<string | null> } | null]
     const id = await user?.id()
     if (!db || !id) { app.cloud = 'none'; return null }
     const d = db.doc(`data/users/${id}/save`)
-    const snap = await d.get()
+    let snap = await d.get()
+    for (let n = 0; snap.metadata?.fromCache && n < 4; n++) { await wait(2500); snap = await d.get() }
     if (snap.metadata?.fromCache) { app.cloud = 'error'; return null }
-    doc = d
-    app.cloud = 'on'
-    return snap.exists ? unpack(String(snap.data().text ?? '')) : null
+    const x = snap.exists ? snap.data() : {}
+    const save = x.text ? unpack(String(x.text)) : null
+    // a copy that cannot be read is left alone
+    if (x.text && !save) { app.cloud = 'error'; return null }
+    return { doc: d, by: x.by, save }
   } catch { app.cloud = 'error'; return null }
 }
 async function cloudSave(force = false) {
-  if (!doc || cloudBusy || app.fresh || (!force && Date.now() - app.cloudAt < 60_000)) return
+  if (!doc || cloudBusy || app.fresh || app.clash || app.otherTab || (!force && Date.now() - app.cloudAt < 60_000)) return
   cloudBusy = true
-  try { await doc.set({ text: pack(app.g.s), at: app.g.s.last, name: app.g.s.name, total: app.g.total() }); app.cloudAt = Date.now(); app.cloud = 'on' } catch { app.cloud = 'error' }
+  acted = false
+  cloudTried = Date.now()
+  try {
+    const now = await doc.get(), by = now.exists ? now.data().by : undefined
+    if (now.metadata?.fromCache) app.cloud = 'error'
+    else if (by !== me && by !== lastBy) { app.saver.save(app.g.s); app.otherTab = 'device'; bump() }
+    else {
+      const at = app.g.s.last
+      await doc.set({ text: pack(app.g.s), at, by: me, name: app.g.s.name, total: app.g.total() })
+      agree(me, at)
+      app.cloudAt = Date.now(); app.cloud = 'on'
+    }
+  } catch { app.cloud = 'error' }
   cloudBusy = false
+}
+/** the last account copy this device agreed with: who wrote it, and the moment in the game it stood at */
+type Seen = { by: unknown; at: number }
+const seen = (): Seen | null => { try { return JSON.parse(app.saver.store.read('seen') ?? 'null') as Seen | null } catch { return null } }
+const agree = (by: unknown, at: number) => { lastBy = by; app.saver.store.write('seen', JSON.stringify({ by, at })) }
+/** the account is written once a minute, so this much can be played before the next copy */
+const SLACK = 90_000
+/** which copy to carry on with, or 'ask' when both have been played since they last agreed */
+export function choose(here: Save | null, last: Seen | null, there: Save, by: unknown): 'here' | 'there' | 'ask' {
+  if (!here) return 'there'
+  if (last && last.by === by) return 'here'
+  if (here.created !== there.created) return 'ask'
+  if (here.last === there.last || (last && here.last - last.at < SLACK)) return 'there'
+  return 'ask'
+}
+async function follow(hereSave: Save | null) {
+  const c = await cloudOpen()
+  if (!c) { bump(); return }
+  // a game begun while the account was being checked counts as a save of its own
+  const pick = c.save ? choose(app.fresh ? null : hereSave ?? app.g.s, seen(), c.save, c.by) : 'here'
+  doc = c.doc
+  app.cloud = 'on'
+  lastBy = c.by
+  if (pick === 'ask') app.clash = { here: app.g.s, there: c.save! }
+  else if (pick === 'there') { agree(c.by, c.save!.last); await take(c.save!) }
+  else void cloudSave(true)
+  bump()
+}
+async function take(s: Save) { if (!app.fresh) app.saver.keep(app.g.s); use(s); app.fresh = false; app.away = null; await catchUp(false) }
+/** coming back to a page left open: if another device has played on since, continue from there */
+async function meanwhile() {
+  if (!doc) return
+  try {
+    const x = await Promise.race([doc.get(), wait(4000)])
+    if (!x || x.metadata?.fromCache || !x.exists) return
+    const d = x.data()
+    if (d.by === me || d.by === lastBy) return
+    const there = d.text ? unpack(String(d.text)) : null, last = seen()
+    if (there && last && app.g.s.last - last.at < SLACK && there.created === app.g.s.created) { app.saver.keep(app.g.s); agree(d.by, there.last); use(there) }
+    else app.otherTab = 'device'
+  } catch { /* offline: carry on here, and the next account save will notice */ }
+}
+/** the player's answer when two saves disagree. The other one stays in this device's backups. */
+export async function settle(which: 'here' | 'there') {
+  const c = app.clash
+  if (!c) return
+  app.clash = null
+  agree(lastBy, 0)
+  if (which === 'there') await take(c.there)
+  else { app.saver.keep(c.there); saveNow() }
+  await cloudSave(true)
+  bump()
 }
 
 // ---------------------------------------------------------------- starting
 export async function boot() {
   const { save, recovered } = app.saver.load()
   app.recovered = recovered && !!save
-  const hot = (window as unknown as { claude?: { hot?: { data?: { page?: string; arg?: string }; snapshot(f: () => unknown): void } } }).claude?.hot
+  const hot = host()?.hot
   hot?.snapshot(() => { saveNow(); return { page: app.page, arg: app.arg } })
+  // what this device really had, before the time away is added to it
+  const was = save ? structuredClone(save) : null
   use(save ?? newSave('Adventurer', Date.now()))
   app.fresh = !save
   if (hot?.data?.page) route(hot.data.page, hot.data.arg ?? '')
@@ -244,9 +328,7 @@ export async function boot() {
   app.ready = true
   app.tickAt = performance.now()
   bump()
-  const cloud = await cloudOpen()
-  if (cloud && cloud.last > (app.fresh ? 0 : app.g.s.last) + 5000) { use(cloud); app.fresh = false; await catchUp() }
-  bump()
+  void follow(was)
 }
 export function begin(name: string, look: number) {
   app.g.s.name = name.trim().slice(0, 20) || 'Adventurer'
@@ -258,7 +340,7 @@ export function begin(name: string, look: number) {
   bump()
 }
 export function loadInto(s: Save) { use(s); app.fresh = false; app.g.s.last = Date.now(); app.saver.save(app.g.s); void cloudSave(true); app.away = null; go('home') }
-export function restart() { app.saver.wipe(); use(newSave('Adventurer', Date.now())); app.fresh = true; app.feed = []; go('home') }
+export function restart() { app.saver.wipe(); void doc?.set({ text: '', at: Date.now(), by: me }).then(() => agree(me, 0), () => {}); use(newSave('Adventurer', Date.now())); app.fresh = true; app.feed = []; go('home') }
 
 export function start() {
   timer = window.setInterval(tick, 100)
@@ -266,7 +348,7 @@ export function start() {
   addEventListener('hashchange', readHash)
   addEventListener('pointerdown', wake, { passive: true })
   addEventListener('keydown', (e) => { wake(); if (e.key === 'Escape') { if (app.away) app.away = null; close() } })
-  document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); else tick() })
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { saveNow(); void cloudSave(true) } else tick() })
   addEventListener('pagehide', () => saveNow())
   // two tabs would fight over one save: the newest one plays, the other waits
   try {

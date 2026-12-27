@@ -6,10 +6,11 @@ import { MONSTER } from '../../data/monsters'
 import { SKILL } from '../../data/skills'
 import type { GameEvent, Tally } from '../../engine/game'
 import type { SkillId } from '../../engine/types'
+import type { Save } from '../../engine/state'
 import { levelFor as levelAt } from '../../engine/xp'
 import { dur, fmt } from '../format'
 import { Art, artUrl, Btn, Cell, Gold, hasArt, Icon, rar } from '../kit'
-import { app, begin, bump, heard } from '../store'
+import { app, begin, bump, heard, settle } from '../store'
 import { HEROES } from './character'
 
 export function Begin({ done }: { done: () => void }) {
@@ -22,10 +23,20 @@ export function Begin({ done }: { done: () => void }) {
         <label class="field">Your name<input id="begin-name" value={name} maxLength={20} placeholder="Adventurer" autoComplete="off" onInput={(e) => setName(e.currentTarget.value)} /></label>
         <div class="heroes">{HEROES.map((h, i) => <button type="button" key={h} class={i === look ? 'on' : ''} aria-label={h} onClick={() => setLook(i)}><Art k={`people/hero_${i + 1}`} s={64} /></button>)}</div>
         <button class="btn gold huge" type="submit">Begin</button>
+        {app.cloud === 'checking' && <small role="status">Looking for a game saved to your account…</small>}
         <small>It keeps going when you close it. Up to 12 hours at first, longer later.</small>
       </form>
     </div>
   )
+}
+/** this device and the account have both been played since they last agreed */
+export function Clash() {
+  const c = app.clash!
+  const card = (s: Save, title: string, pick: 'here' | 'there') => {
+    const total = Object.values(s.xp).reduce((a, x) => a + levelAt(x), 0)
+    return <button type="button" onClick={() => void settle(pick)}><Art k={`people/hero_${s.look.skin + 1}`} s={96} /><b>{title}</b><span>{s.name}, total level {fmt(total)}</span><small>{fmt(s.gold)} gold, {Object.keys(s.questsDone).length} quests</small><small>Last played {new Date(s.last).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></button>
+  }
+  return <div class="block clash"><h1>Two saved games</h1><p>This device and your account have both moved on. Pick the one to carry on with. The other is kept under Settings, in this device's backups.</p><div>{card(c.here, 'On this device', 'here')}{card(c.there, 'On your account', 'there')}</div></div>
 }
 export function AwayReport({ t }: { t: Tally }) {
   const s = app.g.s

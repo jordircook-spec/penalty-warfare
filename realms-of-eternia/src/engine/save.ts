@@ -155,10 +155,12 @@ export class Saver {
       this.store.write('backup.at', String((at + 1) % BACKUPS))
     }
   }
+  /** sets a save aside where the rolling backups will not replace it */
+  keep(s: Save) { this.store.write(`backup.${BACKUPS}`, pack(s)) }
   backups(): { slot: number; save: Save }[] {
     const out: { slot: number; save: Save }[] = []
-    for (let i = 0; i < BACKUPS; i++) { const t = this.store.read(`backup.${i}`); const s = t && unpack(t); if (s) out.push({ slot: i, save: s }) }
+    for (let i = 0; i <= BACKUPS; i++) { const t = this.store.read(`backup.${i}`); const s = t && unpack(t); if (s) out.push({ slot: i, save: s }) }
     return out.sort((a, b) => b.save.last - a.save.last)
   }
-  wipe() { for (const k of ['save', 'backup.at', ...Array.from({ length: BACKUPS }, (_, i) => `backup.${i}`)]) this.store.remove(k) }
+  wipe() { for (const k of ['save', 'backup.at', ...Array.from({ length: BACKUPS + 1 }, (_, i) => `backup.${i}`)]) this.store.remove(k) }
 }
