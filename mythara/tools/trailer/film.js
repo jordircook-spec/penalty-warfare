@@ -90,13 +90,13 @@ const shot = (at, to, need, f) => shots.push({ at, to, need, f })
 // I. what happened
 shot(0, 5, ['crypt'], (t) => {
   const k = near('crypt'), g = soft(ramp(t, .5, 2.6)), f = flick(t)
-  place('crypt', { go: k * lerp(-.02, .34, t / 5), x: wob(t * .3) * .05, y: .06, zoom: 1.07 }, { tint: [.1 * g, .13 * g, .15 * g], glow: 1.5 * g * f, glowC: [.6, 1, .7], lamps: [{ at: [.7, -.2, -k * 1.1 - t * .5], c: [.5 * g * f, 1.9 * g * f, 1 * g * f], r: k * .7 }], fog: [.006, .02, .018, .03], fogAt: k })
+  place('crypt', { go: k * lerp(-.02, .34, t / 5), x: wob(t * .3) * .05, y: .06, zoom: 1.07 }, { tint: [.19 * g, .23 * g, .25 * g], glow: 1.6 * g * f, glowC: [.6, 1, .7], lamps: [{ at: [.7, -.2, -k * 1.1 - t * .5], c: [.5 * g * f, 1.9 * g * f, 1 * g * f], r: k * .7 }], fog: [.006, .02, .018, .03], fogAt: k })
   drift(t, 170, 'dust', [.5, .9, .7], { from: 1.2, a: .5 * g }); return { bloom: .5, fade: ramp(t, .2, 1.6), vig: 1 }
 })
 say(1.2, 4.3, 'Forty kings are buried here.', { y: .72 })
 shot(5, 8, ['crypt'], (t) => {
   const k = near('crypt'), f = flick(t, 3)
-  place('crypt', { go: k * .3 + t * .12, x: lerp(-.55, .35, soft(t / 3)), y: -.12, yaw: lerp(-.14, .06, soft(t / 3)), zoom: 1.5 }, { tint: [.05, .07, .09], glow: 1.2 * f, glowC: [.6, 1, .7], lamps: [{ at: [lerp(-2.4, 2.2, t / 3), .3, -k * 1.5], c: [.6 * f, 2.6 * f, 1.3 * f], r: k * .5 }], fog: [.004, .016, .014, .05], fogAt: k })
+  place('crypt', { go: k * .3 + t * .12, x: lerp(-.55, .35, soft(t / 3)), y: -.12, yaw: lerp(-.14, .06, soft(t / 3)), zoom: 1.5 }, { tint: [.13, .16, .18], glow: 1.35 * f, glowC: [.6, 1, .7], lamps: [{ at: [lerp(-2.4, 2.2, t / 3), .3, -k * 1.5], c: [.6 * f, 2.6 * f, 1.3 * f], r: k * .5 }], fog: [.004, .016, .014, .05], fogAt: k })
   drift(t + 5, 150, 'dust', [.5, .9, .7], { from: 1, a: .5 }); return { bloom: .5, vig: 1.1, fade: 1 - ramp(t, 2.75, 3) }
 })
 say(5.3, 7.5, 'There are forty-one graves.', { y: .72 })
@@ -112,24 +112,24 @@ say(9.5, 11.1, 'from the inside.', { y: .76, cls: 'gold', px: phone ? 92 : 92 })
 /** the break in the sky, far off, opening: a crack with smaller ones running from it */
 const CRACK = (() => {
   const grow = (P, n, k) => { for (let j = 0; j < n; j++) { P = P.flatMap((a, i) => { const b = P[i + 1]; if (!b) return [a]; const h = rnd(i * 7 + j * 31, k) - .5, d = Math.hypot(b[0] - a[0], b[1] - a[1]); return [a, [(a[0] + b[0]) / 2 + (b[1] - a[1]) / d * h * d * .55, (a[1] + b[1]) / 2 - (b[0] - a[0]) / d * h * d * .55]] }) } return P }
-  const main = grow([[-11, 36], [-4, 22], [1, 9], [3, -3]], 5, 1), all = [{ P: main, at: 0, w: 1 }]
-  for (let i = 0; i < 9; i++) { const k = Math.floor(10 + i * 9.2), [x, y] = main[k], s = i % 2 ? 1 : -1, d = 5 + rnd(i, 4) * 9; all.push({ P: grow([[x, y], [x + s * d * .6, y - d * .25], [x + s * d, y - d * .8 * rnd(i, 5) - 1]], 4, i + 2), at: k / main.length, w: .5 }) }
+  const main = grow([[-17, 58], [-9, 38], [-4, 22], [1, 9], [3, -3]], 5, 1), all = [{ P: main, at: 0, w: 1 }]
+  for (let i = 0; i < 9; i++) { const k = Math.floor(20 + i * 11.4), [x, y] = main[k], s = i % 2 ? 1 : -1, d = 5 + rnd(i, 4) * 9; all.push({ P: grow([[x, y], [x + s * d * .6, y - d * .25], [x + s * d, y - d * .8 * rnd(i, 5) - 1]], 4, i + 2), at: k / main.length, w: .5 }) }
   return all
 })()
-function broken(t, open, k = 1) {
-  const l = []
+function broken(t, open, k = 1, far = 60) {
+  const l = [], S = far / 60
   for (const { P, at, w } of CRACK) P.forEach(([x, y], i) => {
     const u = w === 1 ? i / P.length : at + i / P.length * .35; if (u > open) return
     const q = P[i + 1] ?? [x, y], thin = w === 1 ? 1.15 - .8 * u : .5 * (1 - i / P.length) + .12
-    for (let j = 0; j < 4; j++) { const X = lerp(x, q[0], j / 4), Y = lerp(y, q[1], j / 4); l.push([X, Y, -58, 1.7 * thin * (.85 + .15 * wob(t * 5, i)), ...VIOLET, .16 * k], [X, Y, -57.9, .42 * thin, 1, .93, 1, .9 * k]) }
+    for (let j = 0; j < 4; j++) { const X = lerp(x, q[0], j / 4), Y = lerp(y, q[1], j / 4); l.push([X * S, Y * S, -58 * S, 1.7 * S * thin * (.85 + .15 * wob(t * 5, i)), ...VIOLET, .16 * k], [X * S, Y * S, -57.9 * S, .42 * S * thin, 1, .93, 1, .9 * k]) }
   })
   film.dots(l)
 }
 shot(11.5, 15.5, ['rift'], (t) => {
   const z = near('rift'), a = hit(t, 0, .9), b = hit(t, 1.5, .8), c = hit(t, 2.5, .6), l = a + b * .9 + c * .7
   place('rift', { go: z * lerp(0, .32, soft(t / 4)), y: lerp(-.1, .35, t / 4), pitch: lerp(-.02, .1, soft(t / 4)), zoom: 1.12, ...shake(t, .05 * l) }, { tint: add([.3, .27, .5], [1.6, 1.4, 2.4], l), glow: 1 + l, glowC: [.9, .6, 1.3], lamps: [{ at: [-2, 6, -14], c: add([.8, .4, 2], [5, 4, 9], l), r: 9 }], fog: [.05, .02, .1, .012], fogAt: z })
-  broken(t, out(ramp(t, .1, 1.6)), 1 + l)
-  for (let i = 0; i < 16; i++) { const s = t - .5 - i * .19, u = s / 1.5; if (u > 0 && u < 1.15) streak([(rnd(i) - .5) * 8, 14 + rnd(i, 1) * 8, -56], [(rnd(i, 2) - .5) * 70, -6 + rnd(i, 3) * 10, -30 - rnd(i, 4) * 26], Math.max(0, u - .16), Math.min(1, u), 26, .5, i % 3 ? ICE : GOLD, 1.1) }
+  broken(t, out(ramp(t, .1, 1.6)), 1 + l, film.pics.rift.far)
+  for (let i = 0; i < 16; i++) { const s = t - .5 - i * .19, u = s / 1.5; if (u > 0 && u < 1.15) streak([(rnd(i) - .5) * 2, 5.5 + rnd(i, 1) * 2.5, -13], [(rnd(i, 2) - .5) * 17, -1.5 + rnd(i, 3) * 3, -6.5 - rnd(i, 4) * 5], Math.max(0, u - .2), Math.min(1, u), 34, .11, i % 3 ? [1, .92, .8] : ICE, 1.5) }
   drift(t, 120, 'ash', VIOLET, { from: 1.5, a: .7 }); return { bloom: .55, ab: .004 + l * .02, flash: [.85, .8, 1, clamp(a * .9 * (t < .25) + c * .25 * (t < 2.6))], vig: .9, fade: 1 - ramp(t, 3.85, 4) }
 })
 say(11.9, 13.2, 'Four hundred years ago', { y: .74, px: phone ? 68 : 64 })
@@ -303,7 +303,7 @@ say(77.25, 79.2, 'The other eight had your handwriting.', { y: phone ? .8 : .82,
 shot(79.5, 82, ['rift', 'cast/nulvareth'], (t) => {
   const z = near('rift'), r = ramp(t, .5, .7), k = hit(t, .5, 2.4) * (t > .5), u = inn(ramp(t, 1.4, 2.5))
   place('rift', { go: z * (.05 + t * .08), y: -.2, pitch: .05, zoom: 1.14, ...shake(t, .02 + .1 * k) }, { tint: add([.05, .04, .1], [.5, .3, .9], k * .6), glow: .6 + k, glowC: VIOLET, fog: [.02, .008, .05, .02], fogAt: z })
-  broken(t, 1, .5 + k)
+  broken(t, 1, .5 + k, film.pics.rift.far)
   figure('cast/nulvareth', phone ? 5 + t * .5 + u * 6 : 4 + t * .5 + u * 6, [0, .5, -(phone ? 7.6 : 5.4)], [0, Math.sin(t) * .1, 0], { tint: [.03 + r * .25, .03 + r * .2, .05 + r * .3], glow: .4 + r * 1.1, glowC: [.85, .55, 1], dark: .85 * (1 - r), rim: .5 + k, rimC: VIOLET, deep: 1.2, lamps: [{ at: [0, 2, -4], c: VIOLET.map((x) => x * r * 3), r: 2.4 }] })
   drift(t, 200, 'ash', VIOLET, { from: .8, size: .02 }); return { bloom: .5, ab: .006 + k * .03, zoom: k * .05 + u * .2, vig: 1.1, fade: ramp(t, 0, .2) * (t < 2.4 ? 1 : 0), warp: k * .2 }
 })
