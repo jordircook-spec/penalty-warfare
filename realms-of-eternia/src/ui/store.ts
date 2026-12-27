@@ -1,13 +1,14 @@
 /** The running game and everything the interface shares: the loop, saving, time away, messages and which page is open. */
 import type { VNode } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
-import { play, setVolume, SKILL_SOUND, wake } from '../audio/sound'
+import { setMood } from '../audio/music'
+import { hush, play, setVolume, SKILL_SOUND, wake } from '../audio/sound'
 import { ACTIVITY, BY_SKILL } from '../data/activities'
 import { ITEMS } from '../data/items'
 import { ACHIEVEMENT, PET } from '../data/meta'
 import { MONSTER } from '../data/monsters'
 import { QUEST } from '../data/quests'
-import { SKILL } from '../data/skills'
+import { ARTISAN, GATHERING, SKILL } from '../data/skills'
 import { REGION } from '../data/world'
 import { Game, type GameEvent, type Ok, type Tally } from '../engine/game'
 import { LocalStore, pack, Saver, unpack } from '../engine/save'
@@ -54,6 +55,14 @@ export function useGame(): Game {
 }
 
 // ---------------------------------------------------------------- moving about
+/** what the music should feel like on a page */
+function moodOf(page: string, arg: string) {
+  if (page === 'combat') return 'battle'
+  if (page === 'dungeons') return 'deep'
+  if (page === 'world' || page === 'region' || page === 'quests') return 'road'
+  if (page === 'skill') return (GATHERING as string[]).includes(arg) ? 'wilds' : (ARTISAN as string[]).includes(arg) ? 'forge' : 'battle'
+  return 'hearth'
+}
 export function go(page: string, arg = '') {
   const h = arg ? `${page}-${arg.replace(/_/g, '-')}` : page
   app.sheet = null
@@ -61,6 +70,7 @@ export function go(page: string, arg = '') {
   route(page, arg)
 }
 export function route(page: string, arg: string) {
+  setMood(moodOf(page, arg))
   const moved = app.page !== page || app.arg !== arg
   if (moved) app.sheet = null
   app.page = page
@@ -162,11 +172,11 @@ function use(save: Save) {
   app.g = new Game(save)
   app.g.on(hear)
   setShort(save.settings.numbers === 'short')
-  setVolume(save.settings.sound)
+  setVolume(save.settings.sound, save.settings.music)
   document.documentElement.classList.toggle('still', !save.settings.motion)
   document.documentElement.classList.toggle('large', save.settings.big)
 }
-export function applySettings() { const s = app.g.s.settings; setShort(s.numbers === 'short'); setVolume(s.sound); wake(); document.documentElement.classList.toggle('still', !s.motion); document.documentElement.classList.toggle('large', s.big); bump() }
+export function applySettings() { const s = app.g.s.settings; setShort(s.numbers === 'short'); setVolume(s.sound, s.music); wake(); document.documentElement.classList.toggle('still', !s.motion); document.documentElement.classList.toggle('large', s.big); bump() }
 
 async function catchUp(look = true) {
   if (app.waiting) return
@@ -348,7 +358,7 @@ export function start() {
   addEventListener('hashchange', readHash)
   addEventListener('pointerdown', wake, { passive: true })
   addEventListener('keydown', (e) => { wake(); if (e.key === 'Escape') { if (app.away) app.away = null; close() } })
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { saveNow(); void cloudSave(true) } else tick() })
+  document.addEventListener('visibilitychange', () => { hush(document.hidden); if (document.hidden) { saveNow(); void cloudSave(true) } else tick() })
   addEventListener('pagehide', () => saveNow())
   // two tabs would fight over one save: the newest one plays, the other waits
   try {

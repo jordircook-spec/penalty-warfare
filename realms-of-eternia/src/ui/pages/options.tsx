@@ -17,6 +17,7 @@ export function Options() {
       <Head region="rooms/study" icon="items/ancient_cog" title="Settings" />
       <Panel title="Sound and display">
         <label class="field">Sound<input id="set-sound" type="range" min={0} max={1} step={0.05} value={o.sound} onInput={(e) => { o.sound = +e.currentTarget.value; applySettings() }} onChange={saveNow} /></label>
+        <label class="field">Music<input id="set-music" type="range" min={0} max={1} step={0.05} value={o.music} onInput={(e) => { o.music = +e.currentTarget.value; applySettings() }} onChange={saveNow} /></label>
         {flip('motion', 'Animations')}{flip('big', 'Larger text')}{flip('toasts', 'Small messages, such as mastery and discoveries')}{flip('confirmSell', 'Ask before selling anything valuable')}
         <label class="check"><input id="set-numbers" type="checkbox" checked={o.numbers === 'short'} onChange={(e) => { o.numbers = e.currentTarget.checked ? 'short' : 'full'; applySettings(); saveNow() }} />Shorten big numbers (1.2M)</label>
       </Panel>

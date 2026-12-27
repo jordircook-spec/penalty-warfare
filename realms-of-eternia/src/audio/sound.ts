@@ -1,14 +1,15 @@
 /** Every sound is synthesised on the spot: no files to load, and nothing borrowed. */
+import { attach, setMusic } from './music'
 let ctx: AudioContext | null = null
 let master: GainNode | null = null
 let noise: AudioBuffer | null = null
-let volume = 0.6
+let volume = 0.6, music = 0
 let last: Record<string, number> = {}
 
-export const setVolume = (v: number) => { volume = v; if (master) master.gain.value = v * 0.5 }
+export const setVolume = (v: number, m: number) => { volume = v; music = m; if (master) master.gain.value = v * 0.5; setMusic(m) }
 /** browsers only allow sound after a touch or a key */
 export function wake() {
-  if (volume <= 0) return
+  if (volume <= 0 && music <= 0) return
   if (!ctx) {
     try {
       ctx = new AudioContext()
@@ -16,13 +17,16 @@ export function wake() {
       master.gain.value = volume * 0.5
       const c = ctx.createDynamicsCompressor()
       master.connect(c); c.connect(ctx.destination)
+      attach(ctx, c)
       noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
       const d = noise.getChannelData(0)
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
     } catch { ctx = null }
   }
-  if (ctx?.state === 'suspended') void ctx.resume().catch(() => {})
+  if (ctx && ctx.state !== 'running') void ctx.resume().catch(() => {})
 }
+/** nothing should be heard from a page nobody is looking at */
+export function hush(hidden: boolean) { if (!ctx) return; if (hidden) void ctx.suspend().catch(() => {}); else void ctx.resume().catch(() => {}) }
 const env = (t: number, a: number, peak: number, d: number) => { const g = ctx!.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); g.connect(master!); return g }
 function tone(f: number, at: number, d: number, peak: number, type: OscillatorType = 'sine', to?: number, a = 0.004) {
   const t = ctx!.currentTime + at, o = ctx!.createOscillator()

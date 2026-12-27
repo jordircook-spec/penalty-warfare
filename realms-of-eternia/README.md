@@ -29,7 +29,7 @@
 - **Real fights.** 73 creatures and 15 bosses with moves to learn, melee, ranged and magic, 38 spells, 15 prayers, and food you cooked yourself.
 - **A world to open.** 15 regions, 45 hidden places, 35 quests, 9 dungeons and an endless stair.
 - **A home.** Ten rooms to build, each making something else a little better, and a talent tree in three paths.
-- **Nothing to buy.** No adverts, no purchases, no streaks to lose. Daily tasks and seasons are free and cannot be missed for good.
+- **Nothing to buy.** No adverts, no purchases, no streaks to lose. Daily tasks and the season track are free, and missing a day costs nothing.
 
 All names, places, creatures and pictures are original.
 
